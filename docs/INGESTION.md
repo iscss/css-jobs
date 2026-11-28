@@ -460,7 +460,7 @@ The window for which postings count as too old is the source's `max_age_days`.
 | Several of these | Deploy them all together: `npx supabase functions deploy ingest-jobs rescore-jobs check-listings structure-jobs --no-verify-jwt --remote=ukkqeczgommifgecyrez --yes` |
 
 Functions import the `_shared` files at deploy time, so a change to a shared file does nothing on production until the
-functions that use it are redeployed. **A new source is picked up by the next 03:00 UTC run**, or import it at once by
+functions that use it are redeployed. **A new source is picked up by the next nightly run (03:00 to 03:57 UTC)**, or import it at once by
 calling `ingest-jobs` with `{"source": "<slug>"}` (key and address: [Running it by hand](#running-it-by-hand), with the
 production address from [HANDBOOK](HANDBOOK.md#production-setup-one-time)). Imported jobs always land as pending, so
 an admin sees them in the queue before anyone else does.
@@ -638,12 +638,14 @@ Four schedules run in the database (`pg_cron`), each calling a SQL function that
 
 | Job | When (UTC) | Calls | What it does |
 |-----|------------|-------|--------------|
-| `ingest-jobs-daily` | 03:00 daily | `run_job_ingestion()` | Fetch, get a verdict, insert as pending or rejected. **One request per active source**, so each has its own time limit (migration `20260819000000`) |
+| `ingest-jobs-daily` | every 3 minutes from 03:00 to 03:57 UTC | `run_job_ingestion_slice()` | Fetch, get a verdict, insert as pending or rejected. **One request per active source**, so each has its own time limit (migration `20260819000000`), **spread over 20 slots** of about 4 sources each (migration `20260829000000`) |
 | `purge-expired-jobs` | 00:05 daily | `purge_expired_jobs()` | Delete expired, hidden dead and old rejected jobs |
 | `check-listings` | every 2 hours, at :15 | `run_listing_check()` | Link check, up to 60 due jobs per call |
 | `structure-jobs` | every 15 minutes | `run_job_structuring()` | Organise up to 20 published jobs |
 
 **Why one request per source.** The importer used to be called once and looped over every source inside that call, which has a time limit; with 15 sources the call was cut off and the last ones were skipped most nights (`scrape_runs` showed 7 to 10 sources a night). Check that every active source ran with the query in [Check that the sources are healthy](#check-that-the-sources-are-healthy).
+
+**Why the requests are spread over an hour.** The scheduler used to send every source's request in the same second. With 29 sources that worked; on 2026-11-28, with 71 active, the importer answered **HTTP 503 to 69 of 71 requests** and almost nothing was imported (`scrape_runs` had two rows, and `net._http_response` showed the 503s with an empty body). Now the job fires every 3 minutes from 03:00 to 03:57 UTC, and each run sends every 20th active source in slug order (`run_job_ingestion_slice()`, the slot is the minute divided by 3), so about 4 requests at a time and every active source exactly once. The 03:00 time is unchanged. Keep the schedule (`*/3 3 * * *`) and the 20 slots in step if you change either. To try one slot by hand: `select public.run_job_ingestion_slice(0);`.
 
 **Scheduling covers fetching and checking only.** Imported jobs still land as `pending` or `rejected` and an
 admin approves every one.
