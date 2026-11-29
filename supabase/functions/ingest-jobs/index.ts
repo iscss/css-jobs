@@ -173,7 +173,15 @@ async function runSource(
     const adapter = ADAPTERS[source.adapter];
     if (!adapter) throw new Error(`unknown adapter "${source.adapter}"`);
 
-    const rawJobs = await adapter(source.feed_url, source.config ?? {});
+    let config = source.config ?? {};
+    if (source.adapter === 'pdf-jobs') {
+      // Reading a PDF is the most expensive step in the importer (about 50 ms of processor time
+      // each, against a 2 s limit per worker), so the reader is told which notices are already
+      // in the database and skips them without downloading.
+      const { data } = await supabase.from('jobs').select('source_url').eq('source', source.slug).limit(5000);
+      config = { ...config, known_urls: (data ?? []).map((row: { source_url: string }) => row.source_url) };
+    }
+    const rawJobs = await adapter(source.feed_url, config);
     result.fetched = rawJobs.length;
 
     const normalized: NormalizedJob[] = [];

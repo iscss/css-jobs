@@ -1348,6 +1348,35 @@ describe('pdfJobsAdapter', () => {
   };
   afterEach(() => setPdfTextReader(null));
 
+  it('skips notices the importer already holds, without downloading or parsing them', async () => {
+    const reader = vi.fn(async (bytes: Uint8Array) => new TextDecoder().decode(bytes).replace('%PDF', ''));
+    setPdfTextReader(reader);
+    const fn = mock({
+      [LIST]: { body: html },
+      'https://uni.example/jobs/_dateien/a-2026-10-27.pdf': { body: '%PDF' + NOTICE('Application deadline: 30 November 2026.') },
+      'https://uni.example/jobs/_dateien/b.pdf': { body: '%PDF' + NOTICE('Closing date: 15 December 2026.') },
+    });
+    const jobs = await pdfJobsAdapter(LIST, {
+      ...CONFIG,
+      known_urls: ['https://uni.example/jobs/_dateien/a-2026-10-27.pdf'],
+    });
+    expect(jobs.map((job) => job.sourceUrl)).toEqual(['https://uni.example/jobs/_dateien/b.pdf']);
+    expect(reader).toHaveBeenCalledTimes(1);
+    expect(fn.mock.calls.map((call) => call[0])).not.toContain('https://uni.example/jobs/_dateien/a-2026-10-27.pdf');
+  });
+
+  it('is not an error when every notice is already known', async () => {
+    const reader = vi.fn(async () => '');
+    setPdfTextReader(reader);
+    mock({ [LIST]: { body: html } });
+    const jobs = await pdfJobsAdapter(LIST, {
+      ...CONFIG,
+      known_urls: ['https://uni.example/jobs/_dateien/a-2026-10-27.pdf', 'https://uni.example/jobs/_dateien/b.pdf'],
+    });
+    expect(jobs).toEqual([]);
+    expect(reader).not.toHaveBeenCalled();
+  });
+
   it('reads each PDF: title from the text or the link, deadline first, address is the PDF', async () => {
     setPdfTextReader(async (bytes) => new TextDecoder().decode(bytes).replace('%PDF', ''));
     mock({

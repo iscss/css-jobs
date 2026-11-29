@@ -349,7 +349,7 @@ production-only columns (see [Schema drift](#migrations-and-schema-drift)).
 
 Done for production on 2026-11-04. To repeat it, or to set up another project:
 
-1. **Apply the migrations** with `psql` (not `db push`), `20260803000000` to `20260830000000`, in order. These change the live database, so review them first.
+1. **Apply the migrations** with `psql` (not `db push`), `20260803000000` to `20260831000000`, in order. These change the live database, so review them first.
 2. **Deploy the functions** (above).
 3. **Set the secrets:** `ANTHROPIC_API_KEY` and a `SCHEDULER_SECRET` made with `openssl rand -hex 32`.
 4. **Tell the scheduler where to call**, with the same `SCHEDULER_SECRET` value:
@@ -555,6 +555,7 @@ Always have a new admin **verify first and request admin themselves** (or be gra
 | `20260828000000_switch_on_six_more_sources` | Mannheim, Viadrina and EUI (new `pdf-jobs` reader), Bocconi (new `bocconi` reader), Michigan and Northwestern (partly, `html-jobs`); notes for the 22 still off. Needs `ingest-jobs` and `check-listings` redeployed first |
 | `20260829000000_spread_out_the_nightly_import` | `run_job_ingestion_slice()` and the nightly schedule changed to every 3 minutes from 03:00 to 03:57 UTC, because 71 requests at once got HTTP 503 (replaced by `20260830000000`). No function deploy needed |
 | `20260830000000_one_source_per_slot` | The nightly import now sends one source every 3 minutes (03:00 to 08:57 UTC) because requests sharing a worker went over its 2-second processor limit (HTTP 546). Adds `run_job_ingestion_one(slug)`. No function deploy needed |
+| `20260831000000_switch_off_vienna_and_delft` | Vienna and TU Delft (SuccessFactors) switched off: every job page answers HTTP 403 from the importer's servers. Switch back on if they allow `CSSJobsBot` |
 
 All were applied to production with `psql`. A new migration needs a new, later timestamp.
 

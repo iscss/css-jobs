@@ -1579,6 +1579,10 @@ export async function pdfJobsAdapter(
   const maxJobs = Number(config.max_jobs ?? 30);
   const delay = Number(config.delay_ms ?? 500);
   const maxBytes = 8 * 1024 * 1024;
+  // Addresses the importer already holds for this source. Reading a PDF costs about 50 ms of
+  // processor time (a worker is killed at 2 s), and most nights every notice is a repeat, so a
+  // known one is skipped before it is downloaded. The importer fills this in; it is not set by hand.
+  const known = new Set(Array.isArray(config.known_urls) ? (config.known_urls as unknown[]).map(String) : []);
 
   const listResponse = await fetch(feedUrl, {
     headers: { 'User-Agent': USER_AGENT, Accept: 'text/html' },
@@ -1600,6 +1604,7 @@ export async function pdfJobsAdapter(
   const jobs: RawJob[] = [];
   let lastProblem = '';
   for (const [link, linkText] of [...found].slice(0, Number(config.max_pages ?? maxJobs * 2))) {
+    if (known.has(link)) continue;
     let text = '';
     try {
       const response = await fetch(link, { headers: { 'User-Agent': USER_AGENT, Accept: 'application/pdf' } });
