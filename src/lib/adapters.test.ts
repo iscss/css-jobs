@@ -863,6 +863,22 @@ describe('ucRecruitAdapter', () => {
     ]);
   });
 
+  it('keeps every row under its own unit on a long list, and reads it in one pass', () => {
+    // The Edge Function runtime kills a worker after 2 s of processor time. UCLA's list has
+    // hundreds of rows; re-scanning the page for each one took 1.25 s, so this must stay fast.
+    const groups = Array.from({ length: 40 }, (_, g) => ({
+      unit: `Unit ${g} / U${g}`,
+      rows: Array.from({ length: 50 }, (_, r) => row(`JPF${g * 50 + r + 1}`, `Role ${g}-${r}`)),
+    }));
+    const started = Date.now();
+    const rows = ucRows(list(...groups));
+    expect(Date.now() - started).toBeLessThan(1000);
+    expect(rows).toHaveLength(2000);
+    expect(rows[0]).toEqual({ id: 'JPF1', title: 'Role 0-0', unit: 'Unit 0 / U0' });
+    expect(rows[1999]).toEqual({ id: 'JPF2000', title: 'Role 39-49', unit: 'Unit 39 / U39' });
+    expect(rows[949].unit).toBe('Unit 18 / U18');
+  });
+
   it('opens only matching rows, and maps the page with dates and no requirements section', async () => {
     const fn = mock((url) =>
       url === FEED

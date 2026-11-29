@@ -876,8 +876,14 @@ export interface UcRow { id: string; title: string; unit: string }
 
 export function ucRows(html: string): UcRow[] {
   const rows: UcRow[] = [];
+  // The department heading is the last data-section before each row. Find them all once:
+  // re-scanning the page from the top for every row used 1.25 s of processor time on
+  // UCLA's list and got the importer killed (the Edge Function limit is 2 s per worker).
+  const sections = [...html.matchAll(/data-section="([^"]*)"/g)].map((m) => ({ at: m.index ?? 0, name: m[1] }));
+  let current = -1;
   for (const row of html.matchAll(/<tr id="(JPF\d+)"[^>]*>([\s\S]*?)<\/tr>/gi)) {
-    const unit = html.slice(0, row.index).match(/data-section="([^"]*)"(?![\s\S]*data-section=)/)?.[1] ?? '';
+    while (current + 1 < sections.length && sections[current + 1].at < (row.index ?? 0)) current++;
+    const unit = current >= 0 ? sections[current].name : '';
     const title = stripHtml(row[2].match(/<div class='name'>([\s\S]*?)<\/div>/i)?.[1] ?? '');
     if (title) rows.push({ id: row[1], title, unit: stripHtml(unit) });
   }
@@ -1707,7 +1713,7 @@ function stripHtmlCells(row: string): string[] {
   return row
     .replace(/<\/?(?:div|td|tr|br|p|li)\b[^>]*>/gi, '|')
     .split('|')
-    .map((part) => stripHtml(part).replace(/ /g, ' ').replace(/\s+/g, ' ').trim())
+    .map((part) => stripHtml(part).replace(/\u00a0/g, ' ').replace(/\s+/g, ' ').trim())
     .filter(Boolean);
 }
 
