@@ -349,7 +349,7 @@ production-only columns (see [Schema drift](#migrations-and-schema-drift)).
 
 Done for production on 2026-11-04. To repeat it, or to set up another project:
 
-1. **Apply the migrations** with `psql` (not `db push`), `20260803000000` to `20260829000000`, in order. These change the live database, so review them first.
+1. **Apply the migrations** with `psql` (not `db push`), `20260803000000` to `20260830000000`, in order. These change the live database, so review them first.
 2. **Deploy the functions** (above).
 3. **Set the secrets:** `ANTHROPIC_API_KEY` and a `SCHEDULER_SECRET` made with `openssl rand -hex 32`.
 4. **Tell the scheduler where to call**, with the same `SCHEDULER_SECRET` value:
@@ -373,7 +373,7 @@ Done for production on 2026-11-04. To repeat it, or to set up another project:
 **Routine checks** (Supabase SQL editor). The cron log only shows that the SQL ran, so look at what it produced:
 
 ```sql
--- Did the nightly import run? (rows from 03:00 to 03:57 UTC; jobRxiv errors with 403)
+-- Did the nightly import run? (rows from 03:00 to about 06:30 UTC; jobRxiv errors with 403)
 select source_slug, status, inserted_count, started_at from scrape_runs order by started_at desc limit 12;
 
 -- Are the schedules active, and when did each last run?
@@ -393,7 +393,7 @@ select status_code, count(*) from net._http_response where created > now() - int
 **Pause or resume a schedule:** `update cron.job set active = false where jobname = 'ingest-jobs-daily';` (also
 `check-listings`, `purge-expired-jobs`, `structure-jobs`), then `true` to resume. Change the time with
 `select cron.alter_job((select jobid from cron.job where jobname = 'ingest-jobs-daily'), schedule := '0 6 * * *');`.
-Run one slot of the import now with `select public.run_job_ingestion_slice(0);` (slot 0 to 19, about 4 sources each). Do not use `run_job_ingestion()` with all sources active: it sends every request in the same second and the importer answers 503 to most of them.
+Import one source now with `select public.run_job_ingestion_one('<slug>');`, or one slot with `select public.run_job_ingestion_slice(0);` (slot 0 to 119, one source each). Do not use `run_job_ingestion()` with all sources active: it sends every request in the same second and the importer answers 503 or 546 to most of them.
 
 **Rotate the scheduler secret:** make a new value (`openssl rand -hex 32`), then set it in both places in one sitting:
 `supabase secrets set SCHEDULER_SECRET=<new>` and `update ingestion_settings set value = '<new>' where key = 'service_role_key';`.
@@ -553,7 +553,8 @@ Always have a new admin **verify first and request admin themselves** (or be gra
 | `20260826000000_switch_on_more_sources_and_jobs_ac_uk` | Houston, Colorado Boulder, Konstanz and Max Planck (Human Development) switched on; a new `jobsacuk` source reads Oxford, Cambridge, King's, LSE, Bristol and Loughborough from jobs.ac.uk; notes for institutions still unreadable |
 | `20260827000000_switch_on_thirteen_more_sources` | Zurich, Bern UAS, St. Gallen, Groningen, Bremen, Düsseldorf, Amsterdam, Copenhagen, MIT, Temple, TU Graz, Boston and Illinois (partly) switched on with the new `prospective`, `taleo` and `tugraz` readers; notes for what is still unreadable. Deploy `ingest-jobs` and `check-listings` first |
 | `20260828000000_switch_on_six_more_sources` | Mannheim, Viadrina and EUI (new `pdf-jobs` reader), Bocconi (new `bocconi` reader), Michigan and Northwestern (partly, `html-jobs`); notes for the 22 still off. Needs `ingest-jobs` and `check-listings` redeployed first |
-| `20260829000000_spread_out_the_nightly_import` | `run_job_ingestion_slice()` and the nightly schedule changed to every 3 minutes from 03:00 to 03:57 UTC, because 71 requests at once got HTTP 503. No function deploy needed |
+| `20260829000000_spread_out_the_nightly_import` | `run_job_ingestion_slice()` and the nightly schedule changed to every 3 minutes from 03:00 to 03:57 UTC, because 71 requests at once got HTTP 503 (replaced by `20260830000000`). No function deploy needed |
+| `20260830000000_one_source_per_slot` | The nightly import now sends one source every 3 minutes (03:00 to 08:57 UTC) because requests sharing a worker went over its 2-second processor limit (HTTP 546). Adds `run_job_ingestion_one(slug)`. No function deploy needed |
 
 All were applied to production with `psql`. A new migration needs a new, later timestamp.
 
