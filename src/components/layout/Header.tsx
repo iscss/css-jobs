@@ -9,11 +9,6 @@ import { useUserProfile } from '@/hooks/useUserProfile';
 import { usePageRefresh } from '@/hooks/usePageRefresh';
 import PostOpportunitiesModal from './PostOpportunitiesModal';
 
-// Light header: gold strip on top, white bar, navy wordmark with a teal "Jobs",
-// then the Penn MEDIATED credit (on its own row under the bar on phones). The jobs list is the whole site, so there is no centre navigation: the
-// logo goes home, and everything else sits in one group at the top right. The
-// buttons here are plain <button>s because the shared Button's default variant
-// paints a gradient image over any background colour.
 const SupportedBy = ({ className = '' }: { className?: string }) => (
   <a
     href="https://mediated.upenn.edu/"
@@ -32,6 +27,11 @@ const SupportedBy = ({ className = '' }: { className?: string }) => (
   </a>
 );
 
+// Light header: gold strip on top, white bar, navy "ISCSS" (links to iscss.org), teal "Jobs" (links to
+// the start of this board), then the Penn MEDIATED credit (on its own row under the bar on phones). The
+// jobs list is the whole site, so there is no centre navigation: everything else sits in one group at the
+// top right. The buttons here are plain <button>s because the shared Button's default variant paints a
+// gradient image over any background colour.
 const Header = () => {
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const [showPostJobModal, setShowPostJobModal] = useState(false);
@@ -65,11 +65,15 @@ const Header = () => {
       <div className="mx-auto max-w-[1440px] px-6 md:px-12">
         <div className="flex items-center justify-between h-16">
           <div className="flex items-center gap-5">
-            {/* Logo: the way home */}
-            <Link to="/" className="flex items-baseline gap-2.5">
-              <span className="font-black tracking-[0.08em] text-brand-navy text-2xl">ISCSS</span>
-              <span className="text-2xl font-semibold text-[#00a99b]">Jobs</span>
-            </Link>
+            {/* ISCSS goes to the society's main site, Jobs to the start of this board */}
+            <div className="flex items-baseline gap-2.5">
+              <a href="https://iscss.org/" aria-label="ISCSS main website" className="font-black tracking-[0.08em] text-brand-navy text-2xl hover:opacity-80 transition-opacity">
+                ISCSS
+              </a>
+              <Link to="/" aria-label="All jobs" className="text-2xl font-semibold text-[#00a99b] hover:opacity-80 transition-opacity">
+                Jobs
+              </Link>
+            </div>
             <SupportedBy className="hidden sm:flex border-l border-[#d9deea] pl-5" />
           </div>
 
