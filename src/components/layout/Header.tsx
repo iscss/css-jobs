@@ -9,11 +9,29 @@ import { useUserProfile } from '@/hooks/useUserProfile';
 import { usePageRefresh } from '@/hooks/usePageRefresh';
 import PostOpportunitiesModal from './PostOpportunitiesModal';
 
-// Light header: gold strip on top, white bar, navy wordmark with a teal "Jobs"
-// tag. The jobs list is the whole site, so there is no centre navigation: the
+// Light header: gold strip on top, white bar, navy wordmark with a teal "Jobs",
+// then the Penn MEDIATED credit (on its own row under the bar on phones). The jobs list is the whole site, so there is no centre navigation: the
 // logo goes home, and everything else sits in one group at the top right. The
 // buttons here are plain <button>s because the shared Button's default variant
 // paints a gradient image over any background colour.
+const SupportedBy = ({ className = '' }: { className?: string }) => (
+  <a
+    href="https://mediated.upenn.edu/"
+    target="_blank"
+    rel="noopener noreferrer"
+    className={`items-center gap-3 text-[11px] font-medium text-[#666] hover:text-brand-navy transition-colors ${className}`}
+  >
+    <span className="whitespace-nowrap">Supported by</span>
+    <img
+      src="/sponsors/penn-mediated.svg"
+      alt="Penn MEDIATED, University of Pennsylvania"
+      width={165}
+      height={34}
+      className="h-[34px] w-auto shrink-0"
+    />
+  </a>
+);
+
 const Header = () => {
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const [showPostJobModal, setShowPostJobModal] = useState(false);
@@ -46,11 +64,14 @@ const Header = () => {
       <div className="h-1 bg-brand-gold" />
       <div className="mx-auto max-w-[1440px] px-6 md:px-12">
         <div className="flex items-center justify-between h-16">
-          {/* Logo: the way home */}
-          <Link to="/" className="flex items-baseline gap-2.5">
-            <span className="font-black tracking-[0.08em] text-brand-navy text-2xl">ISCSS</span>
-            <span className="hidden sm:block text-[13px] font-semibold text-[#00a99b]">Jobs</span>
-          </Link>
+          <div className="flex items-center gap-5">
+            {/* Logo: the way home */}
+            <Link to="/" className="flex items-baseline gap-2.5">
+              <span className="font-black tracking-[0.08em] text-brand-navy text-2xl">ISCSS</span>
+              <span className="text-2xl font-semibold text-[#00a99b]">Jobs</span>
+            </Link>
+            <SupportedBy className="hidden sm:flex border-l border-[#d9deea] pl-5" />
+          </div>
 
           {/* Desktop: everything on the right */}
           <div className="hidden md:flex items-center gap-5">
@@ -71,6 +92,8 @@ const Header = () => {
             {isMenuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
           </button>
         </div>
+
+        <SupportedBy className="flex sm:hidden pb-3" />
 
         {/* Mobile menu */}
         {isMenuOpen && (

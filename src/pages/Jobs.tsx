@@ -98,7 +98,6 @@ const Jobs = () => {
           {/* Hero band: headline, search and quick type filters */}
           <section className="bg-brand-surface border-b border-[#e8eaf0]">
             <div className="mx-auto max-w-[1440px] px-6 md:px-12 pt-9 pb-7">
-              <p className="text-[10px] font-bold uppercase tracking-[0.12em] text-[#888] mb-2">Job board</p>
               <h1 className="text-3xl md:text-[34px] font-extrabold leading-tight text-brand-navy">
                 Find your next role in <span className="text-brand-teal">computational social science</span>
               </h1>
