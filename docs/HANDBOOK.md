@@ -259,6 +259,8 @@ Policies on every table decide what each visitor can read or change. The ones th
 toggle, clickable links in descriptions, an **Apply** button (or **Apply by email** when only a contact email is given).
 A job's country is read from its location, or from its institution when the location does not say
 (`src/lib/filterLocations.ts`); the filtering itself is `src/lib/jobFilters.ts`. An address ending `?search=zurich` opens the list already searched.
+Jobs from Penn MEDIATED, then the UW Center for an Informed Public come first; everything else follows, newest first.
+The list of centers is `src/lib/pinnedCenters.ts`, and new postings from them move up by themselves. "Deadline soonest" sorts by date only.
 
 **Saved jobs.** Signed-in users bookmark jobs.
 

@@ -1,6 +1,7 @@
 // The rules behind the job list's filters, search and sort, kept apart from the page so they can
 // be tested. Different kinds of filter narrow the list together; several job types widen it.
 import { FILTER_COUNTRIES, jobCountries, jobRegions, plain } from "./filterLocations";
+import { pinnedRank } from "./pinnedCenters";
 
 export interface JobListFilters {
   search: string;
@@ -79,7 +80,10 @@ export function matchesSearch(job: FilterableJob, search: string): boolean {
   });
 }
 
-/** `jobs` must already be newest first, as the query returns them. */
+/**
+ * `jobs` must already be newest first, as the query returns them. "newest" puts the pinned centers
+ * on top (see pinnedCenters.ts); "deadline" is by date only.
+ */
 export function filterJobs<T extends FilterableJob>(
   jobs: T[],
   filters: JobListFilters,
@@ -93,7 +97,12 @@ export function filterJobs<T extends FilterableJob>(
     (filters.country === "all" || jobCountries(job).includes(filters.country)) &&
     matchesSearch(job, filters.search)
   );
-  if (sort !== "deadline") return kept;
+  if (sort !== "deadline") {
+    return kept
+      .map((job) => ({ job, rank: pinnedRank(job) }))
+      .sort((a, b) => a.rank - b.rank)
+      .map(({ job }) => job);
+  }
   // Jobs without a deadline go last, still newest first among themselves.
   return kept.sort((a, b) => {
     const [x, y] = [a.application_deadline, b.application_deadline];

@@ -131,3 +131,30 @@ describe('the filters together', () => {
     expect(jobs.map((j) => j.title)).toEqual(['A', 'B', 'C', 'D']);
   });
 });
+
+describe('pinned centers', () => {
+  const penn = 'University of Pennsylvania';
+  const jobs = [
+    job({ title: 'Newest' }),
+    job({ title: 'CIP', institution: 'University of Washington', department: 'Information School, Center for an Informed Public', application_deadline: '2027-01-15' }),
+    job({ title: 'Other Penn job', institution: penn }),
+    job({ title: 'Research Director - Penn Center for Media, Technology, and Democracy', institution: penn, application_deadline: '2027-03-01' }),
+    job({ title: 'Knight Fellow', institution: penn, description: 'With the Penn Center on Media, Technology, and Democracy (Penn MEDIATED).' }),
+    job({ title: 'Mentions it', institution: 'Elsewhere College', description: 'We work with Penn MEDIATED and the Center for an Informed Public.' }),
+  ];
+
+  it('come first, in order, and the rest stay newest first', () => {
+    expect(run(jobs, {})).toEqual([
+      'Research Director - Penn Center for Media, Technology, and Democracy', 'Knight Fellow',
+      'CIP',
+      'Newest', 'Other Penn job', 'Mentions it',
+    ]);
+  });
+
+  it('still obey the filters, and do not change the deadline sort', () => {
+    expect(run(jobs, { search: 'informed public' })).toEqual(['CIP', 'Mentions it']);
+    expect(run(jobs, {}, 'deadline').slice(0, 3)).toEqual([
+      'CIP', 'Research Director - Penn Center for Media, Technology, and Democracy', 'Newest',
+    ]);
+  });
+});
