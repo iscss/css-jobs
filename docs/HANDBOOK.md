@@ -35,8 +35,9 @@ Other documents: [INGESTION.md](INGESTION.md) (the importer, AI and link check),
 | **Live site** | https://jobs.iscss.org |
 | **Repository** | https://github.com/iscss/css-jobs (deploys from `main`) |
 | **Sister site** | CSS Events, repo https://github.com/iscss/css-events. **Paused on Vercel since 2026-11-07**, so its footer link was removed from this site; resume the Vercel project and restore the link in `src/components/layout/Footer.tsx` to bring it back |
-| **Frontend hosting** | Vercel (project `cssjobs`), account `admin@iscss.org` |
-| **Backend** | Supabase project `ukkqeczgommifgecyrez` ("admin@iscss.org's Project"), **shared with CSS Events** |
+| **Frontend hosting** | Vercel (project `cssjobs`) |
+| **Backend** | Supabase project `ukkqeczgommifgecyrez`, **shared with CSS Events** |
+| **Logins** | Not written here, because this repository is public. ISCSS holds the Vercel and Supabase accounts. Never add account names, passwords or keys to these documents |
 | **Old project id** | `vbekddjiflstedhvrhwt` in `supabase/config.toml` is the project the board used **before** the move to the current one. The local Docker stack takes its container names from it. It is not production now; point nothing at it |
 | **Automation** | Importer, link check, organiser and purge run on schedules in the database; deployed 2026-11-04; the five university sources added 2026-11-07 |
 | **Status** | Live. About 30 accounts at launch; the importer found 153 jobs on its first run (jobRxiv blocked, see [Known issues](#known-issues-and-future-work)) |
@@ -254,8 +255,10 @@ Policies on every table decide what each visitor can read or change. The ones th
 
 ## Features
 
-**Browsing.** Search, type and location filters, sorting, a job popup with labelled sections and a **Show original posting**
+**Browsing.** Search (every word, in any order, accents ignored), filters for type, region, country, remote and featured, a line that says how many jobs match out of the total, sorting, a job popup with labelled sections and a **Show original posting**
 toggle, clickable links in descriptions, an **Apply** button (or **Apply by email** when only a contact email is given).
+A job's country is read from its location, or from its institution when the location does not say
+(`src/lib/filterLocations.ts`); the filtering itself is `src/lib/jobFilters.ts`. An address ending `?search=zurich` opens the list already searched.
 
 **Saved jobs.** Signed-in users bookmark jobs.
 
@@ -424,7 +427,7 @@ npm run dev                          # http://localhost:8080
 
 Local addresses: the API is `http://127.0.0.1:54321`, the database `postgresql://postgres:postgres@127.0.0.1:54322/postgres`,
 Studio `http://localhost:54323`, the test inbox `http://localhost:54324`. Other commands:
-`npm run build`, `npx tsc --noEmit`, `npx vitest run`, `npx eslint .`.
+`npm run build`, `npx tsc --noEmit -p tsconfig.app.json` (without `-p` it checks nothing), `npx vitest run`, `npx eslint .`.
 
 **A local admin.** A reset clears accounts, so recreate one (local only; these credentials are not for production):
 
@@ -480,9 +483,9 @@ COMMIT;
 
 If a statement errors, run `ROLLBACK;` and nothing is changed. Since migration `20260818000000`, an account that approved other people no longer blocks its own deletion (the "who approved" record is cleared). Before that migration the delete failed with `violates foreign key constraint "user_profiles_approved_by_fkey"`.
 
-**Someone cannot sign in, and shows Unverified.** User Management shows **Verified** or **Unverified** under each email. **Unverified means the person has not clicked the confirmation link** that Supabase emailed when they signed up. They cannot sign in, and **making them an admin or a poster does not help**; an admin cannot verify an address for them in the app. (This happened on 2026-11-11: an admin account created for Alex stayed Unverified because the link was never clicked, so it could never sign in.) What to do:
+**Someone cannot sign in, and shows Unverified.** User Management shows **Verified** or **Unverified** under each email. **Unverified means the person has not clicked the confirmation link** that Supabase emailed when they signed up. They cannot sign in, and **making them an admin or a poster does not help**; an admin cannot verify an address for them in the app. (This happened to a new admin account in November 2026.) What to do:
 1. Ask them to open the email and click the link. Check spam; the sender is Supabase.
-2. If it never arrives, **delete the account** (User Management > the person's menu > **Delete User**) and ask them to sign up again, which sends a new link. This is what we did for Alex.
+2. If it never arrives, **delete the account** (User Management > the person's menu > **Delete User**) and ask them to sign up again, which sends a new link.
 3. Supabase's built-in email sender is rate limited, so links can be late or missing when several people sign up at once. A custom email provider (SMTP, under Supabase **Authentication** settings) is the lasting fix.
 4. Last resort, only when you are sure the address is theirs: in the SQL Editor, `UPDATE auth.users SET email_confirmed_at = now() WHERE email = 'person@example.edu';`.
 
@@ -491,6 +494,12 @@ Always have a new admin **verify first and request admin themselves** (or be gra
 **Feature a job.** Job Management > the job's menu > feature. A "Featured" badge shows in the list.
 
 **Add a job source.** One row in `job_sources`; see [INGESTION.md > Add a source](INGESTION.md#add-a-source-that-an-existing-adapter-can-read), [switch on an inactive one](INGESTION.md#switch-on-a-registered-but-inactive-source), or [write a new adapter](INGESTION.md#write-a-new-adapter). Candidates are in [SOURCES.md](SOURCES.md#4-adding-more-sources).
+
+**Add a list of jobs in one go.** See [INGESTION.md > Add a checked list of jobs](INGESTION.md#add-a-checked-list-of-jobs).
+
+**The SQL Editor says a query "creates a table without enabling Row Level Security".** Supabase shows this for some long queries that
+only add or change rows, `INSERT INTO public.jobs` inside a larger statement for example. If the query has no `CREATE TABLE`, run it
+without enabling it: the tables keep the protection they already have. To check: `SELECT relname, relrowsecurity FROM pg_class WHERE oid = 'public.jobs'::regclass;` should say `true`.
 
 **Load the university domains** (already done for production; 10,484 domains). To reload: `node scripts/generate-domains-sql.cjs`, then run the generated `supabase/seed-domains.sql` in the SQL editor. Users with those domains are approved as posters when they verify their email.
 
@@ -508,6 +517,14 @@ Always have a new admin **verify first and request admin themselves** (or be gra
 - **jobRxiv is not imported on production.** It answers HTTP 403 to requests from Supabase's servers (it sits behind Cloudflare; the feed works from other networks). It is the largest source: locally it gave all 5 clear matches and 33 of 55 relevant jobs. Ask jobRxiv, from ISCSS, to allow `CSSJobsBot`, which reads the public feed once a day; meanwhile its jobs can be loaded once from a network where it works. The importer does not try to evade the block.
 - **Carnegie Mellon is not seeded**: its Workday search returns HTTP 422 ([SOURCES.md](SOURCES.md#12-registered-but-inactive)).
 - **The admin "Inactive" job status button** offers a value the database rejects (`job_status` accepts only `active` and `filled`).
+- **Deadlines show a day early** to visitors in the Americas: a job closing June 30 reads "Apply by Jun 29", because the date is read as midnight UTC. The stored date is right.
+- **Some postdocs are labelled PhD.** `mapJobType` in `_shared/ingest.ts` looks for "PhD" and "doctoral position" before it looks for "postdoc". Correct a job with **Edit job**.
+- **The Remote filter finds almost nothing**, because the importer never marks a job as remote. It also matches locations that say "Remote".
+- **Some deadlines are listing end dates.** A few sites (St. Gallen and Bern UAS) give a date a year or more away, which is when the advert expires, not when applications close.
+- **The keyword filter reads the whole advert**, so a passing mention of a word on its list can reject a good job before the AI sees it ([INGESTION.md > Change the keyword filter](INGESTION.md#change-the-keyword-filter)).
+- **Rejected imports can come back.** They are deleted after 30 days; if the site still lists the job, the next import adds it again.
+- **Type check and lint are not clean.** As of 2026-12-27, `npx tsc --noEmit -p tsconfig.app.json` reports 16 errors and `npx eslint .` reports 6 errors and 16 warnings.
+- **`npm run preview` crashes**, because `vite.config.ts` sets a header that is undefined outside development. Serve `dist/` with any static server instead.
 - **Colour contrast:** the teal headline highlight and several small greys fail WCAG AA ([BRANDING.md > Accessibility](BRANDING.md#accessibility)).
 - **Share image** is the small ISCSS logo; a 1200 by 630 image would be better, and `twitter:site` (`@cssjobs`) is unconfirmed.
 - **A database rule for "how to apply"** does not exist: the forms require a link or email, but older jobs have neither, so a database rule would break edits to them.
@@ -592,3 +609,8 @@ before running `supabase gen types` again.
   (153 jobs); a security fix so signed-in users cannot grant themselves admin, and so profiles are no longer public;
   the AI verdict replaced the numeric score; the organiser; admin **Edit job** and one-click approve.
 - **2026-11-06.** Roles shown by capability, not the stored type; the documentation consolidated into this set; fonts and share image fixed.
+- **2026-12-27.** Filters rebuilt so a country matches by name, not by letters inside other words; the count above the list made clear;
+  Penn MEDIATED credited in the header; 44 hand-checked openings added; the review queue of about 200 imports cleared.
+  The AI prompt was rewritten to require a computational or quantitative method and a social subject, and to read 8,000 characters
+  instead of 1,500. The keyword filter stopped rejecting every Penn job, and the link check stopped treating open Academic Jobs
+  Online adverts as removed.

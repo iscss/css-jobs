@@ -1,14 +1,13 @@
 # CSS Jobs
 
 A job board for **computational social science (CSS)**: PhDs, postdocs, faculty positions,
-research assistantships and collaborations. Run by ISCSS, the International Society for
-Computational Social Science.
+research assistantships and collaborations. Run by [ISCSS](https://iscss.org/), the International Society for
+Computational Social Science, and supported by [Penn MEDIATED](https://mediated.upenn.edu/), University of Pennsylvania.
 
 | | |
 |---|---|
 | **Live site** | https://jobs.iscss.org |
 | **Sister site** | CSS Events ([repo](https://github.com/iscss/css-events)), **paused on Vercel since 2026-11-07** and no longer linked from the footer. It shares this project's Supabase database and sign-in |
-| **Accounts** | Vercel and Supabase are under `admin@iscss.org` |
 | **Deploys** | Pushing to `main` deploys the site to Vercel |
 
 ## What it does
@@ -25,8 +24,11 @@ Step by step, for each kind of person. Button and menu names are the ones on scr
 ### Browse and apply (no account)
 
 1. Open https://jobs.iscss.org. The home page is the job list.
-2. Search, or filter by type and location. Click a job to open its details.
-3. Click **Apply**. It opens the employer's own page, or your email program when only a contact email is given.
+2. Search, or filter by type, region, country, remote or featured. Search finds jobs containing every word you type, in any order. The line above the list says how many jobs match, out of how many, and lets you remove each filter. **All** clears them.
+3. Click a job to open its details.
+4. Click **Apply**. It opens the employer's own page, or your email program when only a contact email is given.
+
+At the top of every page, **ISCSS** goes to the society's main site and **Jobs** goes back to the full list.
 
 ### Create an account and sign in
 
@@ -92,6 +94,7 @@ Where to look for the thing you want to do:
 | Check that the nightly import ran, or that the sources are healthy | [INGESTION > Check that the sources are healthy](docs/INGESTION.md#check-that-the-sources-are-healthy), [HANDBOOK > Operating production](docs/HANDBOOK.md#operating-production) |
 | Rotate a key or secret | [HANDBOOK > Operating production](docs/HANDBOOK.md#operating-production) |
 | Add a job source | [INGESTION > How-to guides](docs/INGESTION.md#how-to-guides), candidates in [SOURCES](docs/SOURCES.md#4-adding-more-sources) |
+| Add a list of jobs in one go | [INGESTION > Add a checked list of jobs](docs/INGESTION.md#add-a-checked-list-of-jobs) |
 | Change what counts as a CSS job, or edit the AI prompts | [INGESTION > Edit the AI prompts](docs/INGESTION.md#edit-the-ai-prompts) |
 | Write a reader for a new kind of careers site | [INGESTION > Write a new adapter](docs/INGESTION.md#write-a-new-adapter) |
 | Post a job, sign in, or get admin access | [Using the site](#using-the-site) |
@@ -110,9 +113,12 @@ npm run dev                   # http://localhost:8080
 ```bash
 npm run build                 # production build
 npx vitest run                # unit tests
-npx tsc --noEmit              # type check
+npx tsc --noEmit -p tsconfig.app.json   # type check (without -p it checks nothing)
 npx eslint .                  # lint
 ```
+
+The type check and the linter report some errors that were there before; see
+[HANDBOOK > Known issues](docs/HANDBOOK.md#known-issues-and-future-work). A change should not add any.
 
 The two `VITE_` values are public and come from the Supabase dashboard (**Project Settings > API**).
 Secrets (the AI key, the scheduler secret) are **not** kept here: see

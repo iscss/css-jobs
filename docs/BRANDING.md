@@ -28,8 +28,9 @@ uses the same palette and header style; change them together.
 | **Address** | https://jobs.iscss.org |
 
 The header wordmark is **text, not an image**: `ISCSS` in Inter Black, 24px, letter-spacing
-0.08em, in navy; beside it a small `Jobs` tag in teal `#00a99b`, 13px semibold, hidden below
-the `sm` breakpoint. The footer repeats `ISCSS` (bold, 14px, wide tracking) followed by
+0.08em, in navy; beside it `Jobs` in teal `#00a99b`, 24px semibold. They are two links: **ISCSS** goes to
+https://iscss.org/ and **Jobs** goes to the start of the board. After them comes the sponsor credit, "Supported by"
+and the [Penn MEDIATED logo](#logo-icons-and-share-image), linking to https://mediated.upenn.edu/. The footer repeats `ISCSS` (bold, 14px, wide tracking) followed by
 "International Society for Computational Social Science".
 
 ---
@@ -50,7 +51,7 @@ Tailwind `brand-*` colours in `tailwind.config.ts`. It is shared with events.isc
 | **Surface 2** | `#e8ecf7` | `--brand-surface-2` `226 50% 94%` | `brand-surface-2` | Hover states, subtle badges, loading skeletons |
 | **White** | `#ffffff` | `--background` | `background` | Page, header, cards, footer |
 
-The header's "Jobs" tag uses `#00a99b`, a teal between **Teal** and **Teal dark**. It is
+The header's "Jobs" uses `#00a99b`, a teal between **Teal** and **Teal dark**. It is
 set directly in `Header.tsx` and is not one of the variables.
 
 ### Neutrals
@@ -97,7 +98,8 @@ on and it has not been branded**. Treat the site as light-only.
 | Card title | 16px, bold, `#16232b`, turns navy on hover |
 | Institution (card) | 13px, semibold, `#333` |
 | Place and summary (card) | 12px to 12.5px, `#777` and `#666` |
-| Eyebrow label ("JOB BOARD") | 10px, bold, uppercase, letter-spacing 0.12em, `#888` |
+| "Jobs" beside the wordmark | 24px, semibold, teal `#00a99b` |
+| Sponsor credit ("Supported by") | 11px, medium, `#666`, turns navy on hover |
 | Buttons and inputs | 12px to 13px, semibold or regular |
 | Type tag and small labels | 11px, bold, uppercase |
 
@@ -119,13 +121,13 @@ request.
 | Part | Specification |
 |------|---------------|
 | **Page width** | Content centred at a maximum of 1440px, with 24px side padding (48px from the `md` breakpoint) |
-| **Header** | Sticky, white, 1px bottom border `#e8eaf0`. A 4px gold strip on top, then a 64px bar: wordmark left, **Post a job** and the account menu right. A menu button replaces them on mobile |
-| **Hero** | Surface `#f4f6fb` band with a bottom border. Eyebrow label, headline, search box with a navy **Search** button, then filter chips |
-| **List area** | A filter sidebar on the left and a two-column grid of job cards on the right |
+| **Header** | Sticky, white, 1px bottom border `#e8eaf0`. A 4px gold strip on top, then a 64px bar: wordmark and sponsor credit left (a thin `#d9deea` line between them), **Post a job** and the account menu right. On mobile a menu button replaces the right side, and below the `sm` breakpoint the credit moves to its own row under the wordmark |
+| **Hero** | Surface `#f4f6fb` band with a bottom border. Headline, search box with a navy **Search** button, then filter chips |
+| **List area** | A filter sidebar on the left and a two-column grid of job cards on the right. Above the cards, a line gives the total ("127 open positions") or, when filtered, how many match out of the total, with the active filters |
 | **Job card** | White, 1px `#e3e7ea` border, **4px left stripe coloured by job type**, 6px radius, 22px by 20px padding. Hover adds a shadow and a slightly darker border. Contents: type tag, "Apply by" date, title, institution, place, two-line summary, a save button |
 | **Filter chips** | Pill shape (`rounded-full`), 1px navy border, 12px text. Selected: navy fill with white text. Unselected: transparent, with the Surface 2 tint on hover |
 | **Primary button** | Navy fill, white 12px to 13px semibold text, 4px radius, hover at 90% navy. The same style is used for **Post a job** and **Search** |
-| **Footer** | White with a top border: `ISCSS` and the full name on the left, links (Jobs, CSS Events, iscss.org) in the middle, the copyright on the right |
+| **Footer** | White with a 3px gold rule on top: `ISCSS` and the full name on the left, links (Jobs, iscss.org) in the middle, the copyright on the right |
 | **Radius** | Components from shadcn/ui use `--radius` `0.75rem`; the custom list and header pieces use 4px to 6px |
 
 Components come from **shadcn/ui on Radix UI**, styled with Tailwind, in `src/components/ui/`.
@@ -167,6 +169,7 @@ Role names and rules are in [HANDBOOK > Roles](HANDBOOK.md#roles-and-permissions
 | Asset | File | Notes |
 |-------|------|-------|
 | ISCSS logo | `public/sponsors/ISCSS-Logo.png` | 523 by 159 px. Used as the **share image**, and in the old home-page section that is no longer routed |
+| Penn MEDIATED logo | `public/sponsors/penn-mediated.svg` | Black, with the two speech-bubble icons; 239 by 49, shown 34px high in the header. For light backgrounds only. Supplied by Penn MEDIATED: do not recolour or crop it |
 | Other logos | `public/sponsors/IC2S2-Logo-White.png`, `ICWSM-2025.png` | Partner and conference logos |
 | Favicon | `public/favicon.ico` | |
 | Placeholder | `public/placeholder.svg` | Not part of the brand |
@@ -197,7 +200,7 @@ Where the build differs from the mockup:
 - The mockup uses Helvetica Neue; the site uses Inter.
 - The mockup's header has centre navigation (Browse Jobs, Post a Job, About, Events); the site has no
   centre navigation (the page is the jobs list) and shows **Post a job** and the account menu on the right.
-- The mockup's footer has a gold top rule; the site's footer has a plain grey border.
+- The mockup has no sponsor credit; the site's header credits Penn MEDIATED.
 
 ---
 
@@ -214,7 +217,7 @@ job-type tag and status badge in the tables above (4.7:1 to 12.4:1).
 | Where | Colours | Ratio | Fix |
 |-------|---------|-------|-----|
 | Headline highlight "computational social science" | Teal `#00c4b4` on Surface `#f4f6fb` | 2.0:1 (needs 3:1 even as large text) | Use Teal dark `#00796b` (4.9:1), or keep teal only as a decorative underline |
-| The "Jobs" tag in the header | `#00a99b` on white | 2.9:1 | Use Teal dark `#00796b` |
+| "Jobs" in the header | `#00a99b` on white | 2.9:1 (needs 3:1 as large text) | Use Teal dark `#00796b` |
 | "Apply by" dates on cards | `#999` on white | 2.9:1 | Use `#666` or darker |
 | Footer copyright | `#aaa` on white | 2.3:1 | Use `#666` |
 | Place line on cards, footer tagline | `#777` / `#888` on white | 4.5:1 / 3.5:1 | `#777` is borderline; use `#666` |
@@ -243,9 +246,10 @@ no posting rights (not "job seeker"), and **admin** and **job poster** for the o
 |------|------|
 | Colour variables, fonts, gradients, utility classes | `src/index.css` |
 | `brand-*` Tailwind colours, font families | `tailwind.config.ts` |
-| Header and wordmark | `src/components/layout/Header.tsx` |
+| Header, wordmark and sponsor credit | `src/components/layout/Header.tsx` |
 | Footer | `src/components/layout/Footer.tsx` |
 | Hero, search and filter chips | `src/pages/Jobs.tsx` |
+| Filter sidebar, and the count above the list | `src/components/jobs/JobFilters.tsx`, `src/components/jobs/ResultsSummary.tsx` |
 | Job card, type stripes and tags | `src/components/jobs/CompactJobCard.tsx` |
 | Role names and badge colours | `src/lib/roles.ts` |
 | Page title, description, share cards, security policy | `index.html` and `vercel.json` |

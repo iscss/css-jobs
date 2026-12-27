@@ -3,7 +3,8 @@
 How jobs get into the board without anyone typing them in: the nightly import, the AI
 verdict, the link check, and the organiser. Part of the [CSS Jobs documentation](../README.md#documentation).
 
-> **Nothing reaches the public site without an admin approving it.**
+> **No imported job reaches the public site without an admin approving it.** Jobs that people post by hand
+> follow their own rule: [HANDBOOK > Workflows](HANDBOOK.md#workflows).
 
 Related: where the sources are and which to add next is in [SOURCES.md](SOURCES.md); running
 and deploying it is in [HANDBOOK.md](HANDBOOK.md#production-setup-one-time) and
@@ -12,7 +13,7 @@ and deploying it is in [HANDBOOK.md](HANDBOOK.md#production-setup-one-time) and
 - [The safety guarantee](#the-safety-guarantee)
 - [How it works](#how-it-works)
 - [Sources and adapters](#sources-and-adapters)
-- [How-to guides](#how-to-guides): add a source, find and test a university's careers site, write an adapter, edit the AI prompts, change the keyword filter
+- [How-to guides](#how-to-guides): add a source, find and test a university's careers site, write an adapter, edit the AI prompts, change the keyword filter, add a checked list of jobs
 - [Deduplication and freshness](#deduplication-and-freshness)
 - [The AI verdict](#the-ai-verdict)
 - [The link check](#the-link-check)
@@ -183,7 +184,7 @@ not have it and the next person will not know it exists.
 
 ### Find, build and test a source for a university
 
-The procedure used to cover most of the 92 institutions on Alex's list. Follow it for any new institution. The tools
+The procedure used to cover most of the 92 institutions suggested in November 2026. Follow it for any new institution. The tools
 are in `scripts/` and read public pages only, as `CSSJobsBot` (`discover-site.mjs` reads a handful of pages once each;
 the source tests do what the nightly import does).
 
@@ -366,13 +367,15 @@ There are two prompts, and both treat the posting as data, never as instructions
 
 **Changing what counts as CSS (the usual edit).** Change the definition paragraph and the verdict list in `SYSTEM_PROMPT`.
 The reply format (one JSON object with `verdict`, `reasoning`, `deadline`) is parsed by `parseScore`, so change the format only together with that
-function and its tests. Keep the rule "when unsure, choose borderline, never reject": it is what stops a good job from being
-filed as rejected. The same definition is written in prose at the top of
+function and its tests. Since December 2026 a posting must state both a computational or quantitative method and a social subject, and a vague one
+is rejected instead of queued: "when unsure, choose borderline" had filled the queue with hundreds of weak matches. Rejected
+jobs stay in Job Management for 30 days, so a good one can be restored. The same definition is written in prose at the top of
 [The AI verdict](#the-ai-verdict), so update that paragraph too. Then:
 
 1. `npx vitest run` (the prompt tests check that the posting is wrapped in `<posting>` tags and that the format parses).
-2. **Try it on real jobs before it goes live.** Locally, run `rescore-jobs` with `"dryRun": true` and read the verdicts
-   it would give. A good test set is a dozen jobs you already know: some clear fits, some clear misses, some
+2. **Try it on real jobs before it goes live.** Deploy `rescore-jobs` alone (nothing runs it on a schedule) and call it with
+   `"dryRun": true`: it changes nothing and returns each job's old and new verdict in `results`. Add `"decided": true` to
+   run it on jobs an admin already approved or rejected, and compare. A good test set is a dozen jobs you already know: some clear fits, some clear misses, some
    borderline ones.
 3. Deploy `ingest-jobs` and `rescore-jobs`, so both use the new prompt.
 4. **Re-run the verdict over the queue** so existing jobs follow the new rules: run the link check to completion first
@@ -392,6 +395,28 @@ The free first step before the AI is `scoreRelevance` in `_shared/ingest.ts`. It
 and a weight. **Be careful adding to `DISQUALIFYING`**, because a match there is the one case where a job is rejected
 without the AI looking at it; test the pattern against real titles. The tests are in `src/lib/ingest.test.ts`. The functions
 that use it need redeploying, and `rescore-jobs` re-files what is already queued.
+
+**It reads the whole advert, not only the title**, so boilerplate can reject a good job. Until 2026-12-27 "atmospher" (meant for
+atmospheric science) matched Penn's "wide variety of atmospheres" and rejected every Penn job, and "nursing" matched "nursing
+facility". Both are fixed, but "marketing", "fundraising", "surgical", "clinical trial" and "administrative" can still do it. To see what it threw out lately:
+
+```sql
+SELECT title, institution, relevance_reasoning FROM jobs
+WHERE is_auto_imported AND approval_status = 'rejected' AND relevance_verdict IS NULL
+ORDER BY rejected_at DESC LIMIT 100;
+```
+
+### Add a checked list of jobs
+
+For a list someone has already collected and checked, such as a spreadsheet of openings. SQL is safer than the importer here, because
+the list has no page to read. Done on 2026-12-27 for 44 openings (`source = 'openings-2026-12-27'`).
+
+1. **Check every row first:** the link opens the posting itself, it is still open, and it is not on the board already (compare `source_url`, then title and institution).
+2. **Write one `INSERT INTO jobs`** with a `source` name that marks the batch, `is_auto_imported = true`, the posting's address in `source_url`, and `ON CONFLICT DO NOTHING`. Use the job types the board uses (`PhD`, `Postdoc`, `Faculty`, `Research Assistant`, `Internship`, `Other`), give a real location, and leave the deadline empty if the posting states none.
+3. **Run it in the SQL Editor.** The insert trigger files every row as pending, whatever the query says.
+4. **Approve them** in Pending Approvals. The organiser adds sections within 15 minutes and the link check covers them from then on.
+
+To undo a batch: `DELETE FROM jobs WHERE source = '<the name>';`.
 
 ### Check that the sources are healthy
 
@@ -511,8 +536,9 @@ matches and queued emails cascade with the job.
 **The definition** both the AI and the keyword lists follow: *computational social science is using
 computation to measure and model human behavioural data, with computational methods (data science, network
 analysis, natural language processing, large-scale digital trace data analysis, machine learning, online or
-digital experiments) used to study social, political, economic or behavioural questions. A role needs both a
-computational method and a social or behavioural subject. Pure natural science, clinical, biomedical,
+digital experiments) used to study social, political, economic or behavioural questions. Jobs focused on data science or
+quantitative methods (econometrics, causal inference, demography, survey or administrative data) on social data count too.
+A role needs both such a method, as a focus of the work, and a social or behavioural subject. Pure natural science, clinical, biomedical,
 administrative, sales or marketing roles are excluded.* It is written out in the prompt in
 `_shared/llm.ts`; the keyword lists in `_shared/ingest.ts` mirror it.
 
@@ -530,8 +556,8 @@ Relevance runs in two steps, and **it only files and orders the queue**:
 | Verdict | Meaning | What happens |
 |---------|---------|--------------|
 | `accept` | A clear CSS fit | Pending, sorted first |
-| `borderline` | Adjacent, or too vague to tell (the prompt says to choose this when unsure) | Pending, sorted second |
-| `reject` | Clearly not CSS | Inserted as `rejected`, kept 30 days, can be restored |
+| `borderline` | Both a computational or quantitative method and a social subject are stated, but one is optional, minor or only partly social | Pending, sorted second |
+| `reject` | One of the two is not stated, or an excluded kind of role | Inserted as `rejected`, kept 30 days, can be restored |
 | (none) | The keyword filter excluded it, or the AI call failed | Excluded: rejected. Failed: pending |
 
 If the AI is unavailable (no key, API error, refusal, or a reply without a valid verdict) the job falls back to
@@ -585,7 +611,9 @@ The rule is `linkCheckAction` in `_shared/liveness.ts`. A few details learned th
   (`?id=<id>`) answers 200 for any id; a removed position shows the page frame without its own table row, which counts as `dead`.
 - **Taleo** (Temple), **Academic Jobs Online** (Boston, Illinois) and the **University of Copenhagen** also answer 200 for a
   removed job, with a different page: Taleo the page frame with no `JobPosting` block (a live job always has one), AJO the
-  whole job list with no `JobPosting`, Copenhagen the "All vacancies" list. All count as `dead`. **TU Graz** pages are a
+  whole job list (page title "Job Listings"), Copenhagen the "All vacancies" list. All count as `dead`. AJO job pages have
+  no `JobPosting` block even while open, so never judge them by it; a finished one says "this position has been closed"
+  and counts as `closed`. **TU Graz** pages are a
   script app that answers 200 for any id, so the check asks the JSON service (`/api/erec/public/job-postings/<id>`),
   which answers 404 for a removed job and carries the closing date. Found the same way: a live job and a made-up
   one through `scripts/test-link-check.mts`, then every fetched job through `test-all-sources.mts --all-links`.

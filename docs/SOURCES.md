@@ -7,7 +7,7 @@ could supply more. Part of the [CSS Jobs documentation](../README.md#documentati
 - **Boards and aggregators we looked at:** [section 2](#2-boards-and-aggregators-investigated)
 - **The CSS community directory**, taken from the [Penn CSS Lab community page](https://css.engineering.upenn.edu/about/community/), [varyCSS](http://varycss.org/) and [SICSS](https://sicss.io/): [section 3](#3-css-community-directory)
 - **What to add next, and how:** [section 4](#4-adding-more-sources)
-- **The institutions Alex suggested, and where each stands:** [section 5](#5-institutions-suggested-on-2026-11-26)
+- **The institutions suggested in November 2026, and where each stands:** [section 5](#5-institutions-suggested-on-2026-11-26)
 - **The curated hiring sheet:** [section 6](#6-the-hiring-sheet)
 
 How the importer works is in [INGESTION.md](INGESTION.md); how to add a source is in
@@ -46,7 +46,7 @@ local copy, not from production.
 | `wd-uva` | University of Virginia | `workday` | `uva.wd1.myworkdayjobs.com` | 365 days | Production: 0 (no matches) |
 | `wd-uw` | University of Washington | `workday` | `uw.wd5.myworkdayjobs.com` (job links use `wd5.myworkdaysite.com`) | 365 days | Production: 15 |
 | `wd-wisconsin` | University of Wisconsin | `workday` | `wisconsin.wd1.myworkdayjobs.com` | 365 days | Production: 36 |
-| `wd-upenn` | University of Pennsylvania (Warren Center, Wharton, CSSLab) | `workday` | `upenn.wd1.myworkdayjobs.com`, site `careers-at-penn` | 365 days | Local test: 27 found, 25 inserted (all keyword-rejected: mostly staff roles) |
+| `wd-upenn` | University of Pennsylvania (Warren Center, Wharton, CSSLab) | `workday` | `upenn.wd1.myworkdayjobs.com`, site `careers-at-penn` | 365 days | Local test: 27 found, 25 inserted, all rejected by the keyword filter. Most were staff roles, but Penn's standard text ("wide variety of atmospheres", "nursing facility") would have rejected any job. Fixed in the filter on 2026-12-27 |
 | `wd-northeastern` | Northeastern University (Lazer Lab) | `workday` | `northeastern.wd1.myworkdayjobs.com`, site `careers` | 365 days | Local test: 67 found, 61 inserted, 13 pending for review |
 | `wd-usc` | University of Southern California (USC Dornsife) | `workday` | `usc.wd5.myworkdayjobs.com`, site `ExternalUSCCareers` | 365 days | Local test: 26 found, 23 inserted, 5 pending |
 | `wd-yale` | Yale University (Human Nature Lab) | `workday` | `yale.wd1.myworkdayjobs.com`, site `external_career_site` (Yale's front end is Phenom People; its apply links reveal Workday) | 365 days | Local test: 9 found, 9 inserted, 1 pending |
@@ -97,7 +97,7 @@ local copy, not from production.
 | `todo-massachusetts` | Massachusetts Institute of Technology | `html-jobs` | PeopleClick sitemap `careers.peopleclick.com/careerscp/client_mit/external/sitemap.xml` | 365 days | Added 2026-11-27. About 290 jobs listed oldest first, so the newest 120 pages are opened (`newest_first`) and 80 kept |
 | `todo-temple` | Temple University | `taleo` | `temple.taleo.net/careersection/tu_ex_faculty` | 365 days | Added 2026-11-27. Faculty section only (22 jobs, 17 current). Staff and adjunct sections not read. **New reader**. A removed job shows the page frame with no job (200), which the link check treats as removed |
 | `tugraz` | Graz University of Technology | `tugraz` | JSON service behind `jobs.tugraz.at` | 365 days | Added 2026-11-27. 20 jobs, mostly in German. **New reader and link-check rule** (the public page answers 200 for any id, so the check asks the JSON service) |
-| `ajo-boston` | Boston University | `html-jobs` | Academic Jobs Online `/ajo/BU` | 365 days | Added 2026-11-27. Faculty and postdoc jobs. Its `robots.txt` asks for 5 seconds between requests, so it reads the newest 14 a night. A removed job shows the whole job list (200), which the link check treats as removed |
+| `ajo-boston` | Boston University | `html-jobs` | Academic Jobs Online `/ajo/BU` | 365 days | Added 2026-11-27. Faculty and postdoc jobs. Its `robots.txt` asks for 5 seconds between requests, so it reads the newest 14 a night. A removed job shows the whole job list (200), which the link check treats as removed. Until 2026-12-27 it treated open jobs there as removed too, here and for Illinois |
 | `todo-illinois` | University of Illinois Urbana-Champaign | `html-jobs` | Academic Jobs Online `/ajo/UIUC` | 365 days | Added 2026-11-27. **Partial**: only departments that advertise there (9 jobs). The main system (Cornerstone, `illinois.csod.com`) is a script app with no public list |
 | `todo-mannheim` | University of Mannheim | `pdf-jobs` | `uni-mannheim.de/.../stellenanzeigen/`, one PDF per job | 365 days | Added 2026-11-27. 13 notices (mostly German; a few are administrative). **New reader** (PDF text via the `unpdf` library). The deadline is read from the PDF text. A PDF that is taken down answers 404, which the link check treats as removed. Redeploy `ingest-jobs` first |
 | `todo-europeanviadrina` | European University Viadrina | `pdf-jobs` | `europa-uni.de/.../stellenangebote/`, PDF notices | 365 days | Added 2026-11-27. 2 notices. The title is read from the PDF text (`title_pattern`) because the link text is only "zur Stellenausschreibung (PDF)" |
@@ -476,7 +476,7 @@ admin to approve it.
 
 ## 5. Institutions suggested on 2026-11-26
 
-Alex asked for these 92 institutions to be covered as job sources, as a goal. "Covered" means the importer reads the institution's own careers site every night, so its postings reach the review queue.
+ISCSS set a goal of covering these 92 institutions as job sources. "Covered" means the importer reads the institution's own careers site every night, so its postings reach the review queue.
 
 **Status on 2026-11-30.** 69 sources are active (the institutions above, plus the shared feeds jobRxiv, CoMSES and jobs.ac.uk). The last full nightly import (03:00 UTC on 2026-11-30, one source every 3 minutes, about 3.5 hours in all) ran 65 of 69 sources by the time it was first checked, all with HTTP 200 from the importer, and the other four were still waiting for their turn. The only failure was **jobRxiv: HTTP 403 every night since 2026-11-04**, a block on Supabase's servers that only jobRxiv can lift, so 68 of the 69 are producing jobs. Vienna and TU Delft were switched off on 2026-11-29 for the same kind of block. The five sources that had been killed by the processor limit (UCLA, UT Austin, William & Mary, Colorado Boulder, IT University of Copenhagen) ran cleanly. Anything that looks different from this is worth a look: [Check that the sources are healthy](INGESTION.md#check-that-the-sources-are-healthy).
 
@@ -524,7 +524,7 @@ A PDF reader now exists (adapter `pdf-jobs`, [INGESTION.md](INGESTION.md#sources
 
 ## 6. The hiring sheet
 
-On 2026-11-26 Alex suggested a [Google Sheet](https://docs.google.com/spreadsheets/d/e/2PACX-1vQ6hZ98e4d-lRa-E6OSyceisaalAhWJr2kktBF3JnqoaViRoToPSg5MBByVKu-5Z9NY5RHnNFugZCse/pubhtml) of academic hiring announcements. It is published to the web, so it can be read without signing in. Its title says it has **151 entries across AI, computing, society, health and behavioral science**, reviewed 25 November 2026. Each row has an institution and department, a position, a short description, a deadline, a status ("date guidance"), an application link and notes. About a quarter of the links go to Interfolio.
+On 2026-11-26 a [Google Sheet](https://docs.google.com/spreadsheets/d/e/2PACX-1vQ6hZ98e4d-lRa-E6OSyceisaalAhWJr2kktBF3JnqoaViRoToPSg5MBByVKu-5Z9NY5RHnNFugZCse/pubhtml) of academic hiring announcements was suggested as a source. It is published to the web, so it can be read without signing in. Its title says it has **151 entries across AI, computing, society, health and behavioral science**, reviewed 25 November 2026. Each row has an institution and department, a position, a short description, a deadline, a status ("date guidance"), an application link and notes. About a quarter of the links go to Interfolio.
 
 **A reader exists for it** (adapter `csv-sheet`, [INGESTION.md](INGESTION.md#sources-and-adapters)). It reads the sheet's CSV address, skips rows the sheet itself marks as over (deadline passed, portal closed, posting unavailable), and turns the rest into postings that go through the normal importer: duplicates removed, keyword filter, AI check, then pending for an admin. It is **not switched on**, because of what it found:
 
@@ -538,7 +538,7 @@ On 2026-11-26 Alex suggested a [Google Sheet](https://docs.google.com/spreadshee
 
 The sheet is broad hiring news, not computational social science, and its descriptions are short ("Open-rank faculty, tenure-track"), so the AI answers "borderline" for most of it. Switching it on would add about **86 pending jobs**, a few of them good, to a queue of roughly two dozen. The four accepted were Columbia (AI, data science and public policy), Saarland University, and two at UC Irvine. Decisions needed before turning it on:
 1. **Is it wanted at that volume?** Options: switch it on and let admins sort; ask the sheet's owner for a column marking the computational social science rows and read only those; or import it once.
-2. **Who maintains the sheet, and are they happy for it to be read every night?** It is public, but nothing says who runs it. Ask Alex.
+2. **Who maintains the sheet, and are they happy for it to be read every night?** It is public, but nothing says who runs it. Ask ISCSS.
 
 To switch it on (an admin runs this in the SQL Editor; it stays off until you do):
 
