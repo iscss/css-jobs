@@ -28,6 +28,7 @@ type FetchFn = (
 // Phrases that only appear in a closed-posting notice, never in boilerplate.
 const CLOSED_PHRASES: RegExp[] = [
   /this (job|position|vacancy|listing|posting) (has )?(expired|closed|been filled)/i,
+  /this (job|position|vacancy|listing|posting|fellowship) has been closed/i,
   /this (job|position|vacancy|listing|posting) is (no longer|now closed)/i,
   /no longer accepting applications/i,
   /(job|position|vacancy|posting) (is )?no longer available/i,
@@ -112,7 +113,8 @@ function removedByRedirect(requested: URL, final: URL): string | null {
 //  - Taleo (/careersection/<section>/jobdetail.ftl): the page frame without a JobPosting block (a
 //    live job always has one). Only judged on the job-description page, so an unavailable career
 //    section is never read as "removed".
-//  - Academic Jobs Online (/ajo/jobs/<id>): the list of all jobs, with no JobPosting block.
+//  - Academic Jobs Online (/ajo/jobs/<id>): the list of all jobs, titled "Job Listings". A job's
+//    own page is titled with its employer, and has no JobPosting block even while it is open.
 //  - University of Copenhagen (/all-vacancies/?show=<id>): the "All vacancies" list page.
 //  - Bocconi job market (?id=<id>): the page frame ("All positions") without the position's own
 //    table row.
@@ -124,7 +126,10 @@ function removedByContent(requestedUrl: string, body: string): string | null {
   ) {
     return 'job page has no posting (removed)';
   }
-  if (/^https:\/\/academicjobsonline\.org\/ajo\/jobs\/\d+/i.test(requestedUrl) && !hasPosting) {
+  if (
+    /^https?:\/\/academicjobsonline\.org\/ajo\/jobs\/\d+/i.test(requestedUrl) &&
+    /<title[^>]*>\s*Job Listings\s*<\/title>/i.test(body)
+  ) {
     return 'page shows the job list instead of the job (removed)';
   }
   if (/^https:\/\/employment\.ku\.dk\/all-vacancies\/\?show=\d+/i.test(requestedUrl)) {

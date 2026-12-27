@@ -401,10 +401,29 @@ describe('removed postings that still answer 200 on Taleo, Academic Jobs Online 
       .toBe('live');
   });
 
-  it('calls an Academic Jobs Online address that shows the job list removed', () => {
-    const url = 'https://academicjobsonline.org/ajo/jobs/99999999';
-    expect(check(url, '<p>Job Listings for all of the employers here</p>')).toMatchObject({ status: 'dead' });
-    expect(check(url, `<p>Position</p>${ld(',"title":"Postdoc"')}`).status).toBe('live');
+  describe('Academic Jobs Online', () => {
+    // The wording is the site's own, read on 2026-12-27. None of its pages has a JobPosting block.
+    const url = 'https://academicjobsonline.org/ajo/jobs/33464';
+    const job = (dates: string, notice = '') =>
+      '<title>Cornell University, Center for Data Science for Enterprise and Society </title>' +
+      `<p>Position ID: Cornell-CDSES-ARPF27 [#33464] Appl Deadline: ${dates}</p>${notice}<p>Position Description</p>`;
+
+    it('keeps an open job, which has no JobPosting block', () => {
+      expect(check(url, job('2027/01/19 23:59:59 (posted 2026/11/18)'))).toEqual({ status: 'live', reason: 'ok' });
+    });
+
+    it('calls an address that shows the list of all jobs removed, over http too', () => {
+      const list = '<title>Job Listings</title><p>Find by ID# or keywords Job Listings [ by deadline ]</p>';
+      expect(check(url, list)).toMatchObject({ status: 'dead' });
+      expect(check(url.replace('https:', 'http:'), list)).toMatchObject({ status: 'dead' });
+    });
+
+    it('calls a job the site marks as closed closed', () => {
+      const finished = '2025/06/30 23:59:59 finished (2025/05/06, finished 2026/01/03)';
+      expect(check(url, job(finished, '<b>*** this position has been closed. ***</b>'))).toMatchObject({ status: 'closed' });
+      expect(check(url, job(finished,
+        '*** this position has been closed and new applications are no longer accepted. ***'))).toMatchObject({ status: 'closed' });
+    });
   });
 
   it('calls a Copenhagen address that shows the "All vacancies" list removed', () => {
