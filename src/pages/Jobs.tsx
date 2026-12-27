@@ -1,5 +1,5 @@
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useMemo } from "react";
 import { useSearchParams } from "react-router-dom";
 import Header from "@/components/layout/Header";
 import Footer from "@/components/layout/Footer";
@@ -8,6 +8,7 @@ import JobDetailsModal from "@/components/jobs/JobDetailsModal";
 import JobFilters from "@/components/jobs/JobFilters";
 import ResultsSummary from "@/components/jobs/ResultsSummary";
 import { useJobs } from "@/hooks/useJobs";
+import { filterJobs, hasFilters, NO_FILTERS, type JobListFilters, type JobSort } from "@/lib/jobFilters";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import type { Tables } from '@/integrations/supabase/types';
 
@@ -18,76 +19,13 @@ type Job = Tables<'jobs'> & {
 const Jobs = () => {
   const { data: jobs, isLoading, error } = useJobs();
   const [searchParams, setSearchParams] = useSearchParams();
-  const [filteredJobs, setFilteredJobs] = useState<Job[]>([]);
   const [selectedJob, setSelectedJob] = useState<Job | null>(null);
-  const [sort, setSort] = useState<"newest" | "deadline">("newest");
+  const [sort, setSort] = useState<JobSort>("newest");
   const [heroSearch, setHeroSearch] = useState(searchParams.get("search") || "");
-  const [filters, setFilters] = useState({
+  const [filters, setFilters] = useState<JobListFilters>({
+    ...NO_FILTERS,
     search: searchParams.get("search") || "",
-    types: [] as string[],
-    remote: false,
-    featured: false,
-    region: "all",
-    country: "all"
   });
-
-  // Location mapping logic
-  const getLocationMapping = () => {
-    return {
-      regions: {
-        "north-america": ["united states", "usa", "us", "canada", "mexico"],
-        "europe": ["united kingdom", "uk", "germany", "france", "netherlands", "switzerland", "sweden", "denmark", "norway", "finland", "italy", "spain", "austria", "belgium", "ireland", "portugal"],
-        "asia": ["japan", "singapore", "south korea", "china", "india", "hong kong", "taiwan", "thailand", "malaysia"],
-        "oceania": ["australia", "new zealand"],
-        "south-america": ["brazil", "argentina", "chile", "colombia", "peru"],
-        "africa": ["south africa", "egypt", "nigeria", "kenya", "ghana", "morocco", "tunisia", "ethiopia"]
-      },
-      countries: {
-        "us": ["united states", "usa", "us"],
-        "ca": ["canada"],
-        "mx": ["mexico"],
-        "uk": ["united kingdom", "uk", "england", "scotland", "wales"],
-        "de": ["germany"],
-        "fr": ["france"],
-        "nl": ["netherlands"],
-        "ch": ["switzerland"],
-        "se": ["sweden"],
-        "dk": ["denmark"],
-        "no": ["norway"],
-        "fi": ["finland"],
-        "it": ["italy"],
-        "es": ["spain"],
-        "at": ["austria"],
-        "be": ["belgium"],
-        "ie": ["ireland"],
-        "pt": ["portugal"],
-        "jp": ["japan"],
-        "sg": ["singapore"],
-        "kr": ["south korea"],
-        "cn": ["china"],
-        "in": ["india"],
-        "hk": ["hong kong"],
-        "tw": ["taiwan"],
-        "th": ["thailand"],
-        "my": ["malaysia"],
-        "au": ["australia"],
-        "nz": ["new zealand"],
-        "br": ["brazil"],
-        "ar": ["argentina"],
-        "cl": ["chile"],
-        "co": ["colombia"],
-        "pe": ["peru"],
-        "za": ["south africa"],
-        "eg": ["egypt"],
-        "ng": ["nigeria"],
-        "ke": ["kenya"],
-        "gh": ["ghana"],
-        "ma": ["morocco"],
-        "tn": ["tunisia"],
-        "et": ["ethiopia"]
-      }
-    };
-  };
 
   // Update filters when URL changes
   useEffect(() => {
@@ -101,112 +39,27 @@ const Jobs = () => {
     setHeroSearch(filters.search);
   }, [filters.search]);
 
-  // Enhanced filter function with comprehensive search
-  useEffect(() => {
-    if (!jobs) return;
+  // The rules are in lib/jobFilters.ts, with their tests.
+  const filteredJobs = useMemo(
+    () => filterJobs((jobs ?? []) as Job[], filters, sort),
+    [jobs, filters, sort],
+  );
 
-    let filtered = jobs;
-
-    // Enhanced search functionality - search across all relevant fields
-    if (filters.search) {
-      const searchLower = filters.search.toLowerCase();
-      filtered = filtered.filter(job => {
-        const searchFields = [
-          job.title,
-          job.institution,
-          job.department || '',
-          job.location,
-          job.description,
-          job.requirements || '',
-          job.pi_name || '',
-          job.job_type,
-          job.funding_source || '',
-          job.application_url || '',
-          job.contact_email || '',
-          job.duration || '',
-          // Include remote status as searchable text
-          job.is_remote ? 'remote' : '',
-          // Include application deadline as searchable text
-          job.application_deadline || '',
-          ...job.job_tags.map(tag => tag.tag)
-        ];
-
-        return searchFields.some(field =>
-          field.toLowerCase().includes(searchLower)
-        );
-      });
+  const handleFiltersChange = (patch: Partial<JobListFilters>) => {
+    setFilters(prev => ({ ...prev, ...patch }));
+    // A search that came from the address (?search=...) must not come back on reload once changed.
+    const inAddress = searchParams.get("search");
+    if (patch.search !== undefined && inAddress && patch.search !== inAddress) {
+      setSearchParams(prev => {
+        const next = new URLSearchParams(prev);
+        next.delete("search");
+        return next;
+      }, { replace: true });
     }
-
-    // Filter by job types
-    if (filters.types && filters.types.length > 0) {
-      filtered = filtered.filter(job => filters.types.includes(job.job_type));
-    }
-
-    // Filter by remote
-    if (filters.remote) {
-      filtered = filtered.filter(job => job.is_remote);
-    }
-
-    // Filter by featured
-    if (filters.featured) {
-      filtered = filtered.filter(job => job.is_featured);
-    }
-
-    // Filter by region
-    if (filters.region && filters.region !== "all") {
-      const locationMapping = getLocationMapping();
-      const regionKeywords = locationMapping.regions[filters.region] || [];
-      filtered = filtered.filter(job => {
-        const location = job.location.toLowerCase();
-        return regionKeywords.some(keyword => location.includes(keyword));
-      });
-    }
-
-    // Filter by country
-    if (filters.country && filters.country !== "all") {
-      const locationMapping = getLocationMapping();
-      const countryKeywords = locationMapping.countries[filters.country] || [];
-      filtered = filtered.filter(job => {
-        const location = job.location.toLowerCase();
-        return countryKeywords.some(keyword => location.includes(keyword));
-      });
-    }
-
-    // The query already returns newest first, so only "deadline" re-orders.
-    if (sort === "deadline") {
-      filtered = [...filtered].sort((a, b) => {
-        if (!a.application_deadline) return 1;
-        if (!b.application_deadline) return -1;
-        return a.application_deadline.localeCompare(b.application_deadline);
-      });
-    }
-
-    setFilteredJobs(filtered);
-  }, [jobs, filters, sort]);
-
-  const handleFiltersChange = (newFilters: Partial<typeof filters>) => {
-    setFilters(prev => ({ ...prev, ...newFilters }));
   };
 
-  const clearSearch = () => {
-    setFilters(prev => ({ ...prev, search: "" }));
-    setSearchParams(prev => {
-      prev.delete("search");
-      return prev;
-    });
-  };
-
-  const clearAllFilters = () => {
-    setFilters({
-      search: "",
-      types: [],
-      remote: false,
-      featured: false,
-      region: "all",
-      country: "all"
-    });
-    setSearchParams({});
-  };
+  const clearSearch = () => handleFiltersChange({ search: "" });
+  const clearAllFilters = () => handleFiltersChange(NO_FILTERS);
 
   const togglePill = (type: string) => {
     setFilters(prev => ({
@@ -270,8 +123,8 @@ const Jobs = () => {
               <div className="flex flex-wrap gap-2 mt-4">
                 <button
                   type="button"
-                  className={`${pillBase} ${filters.types.length === 0 && !filters.remote ? pillOn : pillOff}`}
-                  onClick={() => setFilters(prev => ({ ...prev, types: [], remote: false }))}
+                  className={`${pillBase} ${hasFilters(filters) ? pillOff : pillOn}`}
+                  onClick={clearAllFilters}
                 >
                   All
                 </button>
@@ -324,7 +177,7 @@ const Jobs = () => {
                   </div>
                   <label className="flex shrink-0 items-center gap-1.5">
                     Sort:
-                    <Select value={sort} onValueChange={(v) => setSort(v as "newest" | "deadline")}>
+                    <Select value={sort} onValueChange={(v) => setSort(v as JobSort)}>
                       <SelectTrigger className="h-7 w-auto gap-1 border-0 bg-transparent px-1 text-xs text-[#555] shadow-none focus:ring-0">
                         <SelectValue />
                       </SelectTrigger>

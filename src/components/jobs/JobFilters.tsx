@@ -4,20 +4,12 @@ import { Input } from "@/components/ui/input";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Search } from "lucide-react";
+import type { JobListFilters } from "@/lib/jobFilters";
 import { FILTER_COUNTRIES as countries, FILTER_REGIONS as regions } from "@/lib/filterLocations";
 
-interface JobFilters {
-  search: string;
-  types: string[];
-  remote: boolean;
-  featured: boolean;
-  region: string;
-  country: string;
-}
-
 interface JobFiltersProps {
-  onFiltersChange: (filters: Partial<JobFilters>) => void;
-  currentFilters?: JobFilters;
+  onFiltersChange: (filters: Partial<JobListFilters>) => void;
+  currentFilters?: JobListFilters;
 }
 
 const JobFilters = ({ onFiltersChange, currentFilters }: JobFiltersProps) => {
@@ -28,7 +20,7 @@ const JobFilters = ({ onFiltersChange, currentFilters }: JobFiltersProps) => {
   const [selectedRegion, setSelectedRegion] = useState<string>("all");
   const [selectedCountry, setSelectedCountry] = useState<string>("all");
 
-  const jobTypes = ["PhD", "Postdoc", "Faculty", "Research Assistant", "Internship"];
+  const jobTypes = ["PhD", "Postdoc", "Faculty", "Research Assistant", "Internship", "Other"];
 
   // Sync internal state with external filter changes
   useEffect(() => {
@@ -62,20 +54,6 @@ const JobFilters = ({ onFiltersChange, currentFilters }: JobFiltersProps) => {
     updateFilters({ types: newTypes });
   };
 
-  const handleSearch = () => {
-    updateFilters();
-  };
-
-  const clearFilters = () => {
-    setSearchTerm("");
-    setSelectedTypes([]);
-    setRemoteOnly(false);
-    setFeaturedOnly(false);
-    setSelectedRegion("all");
-    setSelectedCountry("all");
-    onFiltersChange({ types: [], remote: false, featured: false, region: "all", country: "all", search: "" });
-  };
-
   const label = 'text-[11px] font-bold uppercase tracking-[0.1em] text-[#999] mt-[22px] mb-2.5';
   const row = 'flex items-center gap-[9px] text-[13px] text-[#444] my-[9px]';
 
@@ -87,8 +65,10 @@ const JobFilters = ({ onFiltersChange, currentFilters }: JobFiltersProps) => {
         <Input
           placeholder="Search keywords..."
           value={searchTerm}
-          onChange={(e) => setSearchTerm(e.target.value)}
-          onKeyDown={(e) => e.key === 'Enter' && handleSearch()}
+          onChange={(e) => {
+            setSearchTerm(e.target.value);
+            updateFilters({ search: e.target.value });
+          }}
           className="pl-9 h-10 text-[13px] border-[#d6dce0] rounded"
         />
       </div>

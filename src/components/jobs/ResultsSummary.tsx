@@ -1,20 +1,12 @@
 import { X } from "lucide-react";
 import { FILTER_COUNTRIES, FILTER_REGIONS } from "@/lib/filterLocations";
-
-export interface ActiveFilters {
-  search: string;
-  types: string[];
-  remote: boolean;
-  featured: boolean;
-  region: string;
-  country: string;
-}
+import type { JobListFilters } from "@/lib/jobFilters";
 
 interface ResultsSummaryProps {
   shown: number;
   total: number;
-  filters: ActiveFilters;
-  onChange: (patch: Partial<ActiveFilters>) => void;
+  filters: JobListFilters;
+  onChange: (patch: Partial<JobListFilters>) => void;
   onClearSearch: () => void;
   onClearAll: () => void;
 }
@@ -25,8 +17,8 @@ const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? "" : "s"}`;
 // list is filtered, names every filter (each can be removed), and gives the whole board's total.
 const ResultsSummary = ({ shown, total, filters, onChange, onClearSearch, onClearAll }: ResultsSummaryProps) => {
   const chips: { key: string; label: string; remove: () => void }[] = [];
-  if (filters.search) {
-    chips.push({ key: "search", label: `Search: “${filters.search}”`, remove: onClearSearch });
+  if (filters.search.trim()) {
+    chips.push({ key: "search", label: `Search: “${filters.search.trim()}”`, remove: onClearSearch });
   }
   filters.types.forEach((type) =>
     chips.push({

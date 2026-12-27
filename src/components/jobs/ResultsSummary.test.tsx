@@ -1,10 +1,9 @@
 import { describe, it, expect, vi } from 'vitest';
 import { fireEvent, render, screen } from '@testing-library/react';
-import ResultsSummary, { type ActiveFilters } from './ResultsSummary';
+import { NO_FILTERS as none, type JobListFilters } from '@/lib/jobFilters';
+import ResultsSummary from './ResultsSummary';
 
-const none: ActiveFilters = { search: '', types: [], remote: false, featured: false, region: 'all', country: 'all' };
-
-function show(filters: Partial<ActiveFilters>, shown = 13, total = 46) {
+function show(filters: Partial<JobListFilters>, shown = 13, total = 46) {
   const onChange = vi.fn();
   const onClearSearch = vi.fn();
   const onClearAll = vi.fn();
