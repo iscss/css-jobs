@@ -77,6 +77,35 @@ describe('mapJobType', () => {
     expect(mapJobType(undefined, 'Summer Internship')).toBe('Internship');
   });
 
+  it.each([
+    'Research Scientist', 'Senior Research Scientist, Member of Technical Staff', 'Research Project Manager',
+    'Research Data Analyst, SCALE Initiative', 'Health Research Analyst', 'Research Officer in AI',
+    'Research Director - Penn Center for Media, Technology, and Democracy', 'Senior Researcher & Deputy Director',
+    'Research Coordinator, Politics and Social Change Lab', 'Social Science/Humanities Research Associate III',
+    'Junior Specialist/Assistant Specialist - Haas School of Business', 'Assistant Professional Researcher: Transportation',
+    'Data Scientist', 'Research Software Engineer',
+  ])('files %s as Research Staff', (title) => {
+    expect(mapJobType(undefined, title)).toBe('Research Staff');
+  });
+
+  it.each([
+    ['Postdoctoral Researcher in NLP and Human-Centered AI', 'Postdoc'],
+    ['Post-Doctoral position - Department of Linguistics', 'Postdoc'],
+    ['Postdoctoral Research Associate', 'Postdoc'],
+    ['Postdoctoral Researcher (PhD required)', 'Postdoc'],
+    ['PhD or Postdoc position', 'PhD'],
+    ['Doctoral Researcher in Statistics', 'PhD'],
+    ['Doktorand:in (Kommunikationswissenschaft)', 'PhD'],
+    ['Doktorat in generativer KI', 'PhD'],
+    ['Predoctoral Researcher in Economics', 'Research Assistant'],
+    ['Pre-Doctoral Research Fellow', 'Research Assistant'],
+    ['Student Research Assistant, Data Science', 'Research Assistant'],
+    ['Research Intern in Computational Social Science', 'Internship'],
+    ['Associate Research Professor', 'Faculty'],
+  ])('files %s as %s', (title, type) => {
+    expect(mapJobType(undefined, title)).toBe(type);
+  });
+
   it('falls back to Other when nothing matches', () => {
     expect(mapJobType(undefined, 'Laboratory Manager')).toBe('Other');
   });

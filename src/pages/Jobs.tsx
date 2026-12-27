@@ -72,7 +72,7 @@ const Jobs = () => {
     }));
   };
 
-  const pillTypes = ["PhD", "Postdoc", "Faculty", "Research Assistant"];
+  const pillTypes = ["PhD", "Postdoc", "Faculty", "Research Staff", "Research Assistant"];
   const pillBase = "rounded-full border border-brand-navy px-4 py-1 text-xs font-medium transition-colors";
   const pillOn = "bg-brand-navy text-white";
   const pillOff = "bg-transparent text-brand-navy hover:bg-brand-surface-2";
@@ -107,7 +107,7 @@ const Jobs = () => {
               </h1>
               <p className="mt-3 max-w-[860px] text-[13px] leading-relaxed text-[#545454]">
                 ISCSS Jobs is a free board for academic and research openings in computational social science.
-                Some are posted by hand; others are collected automatically from{" "}
+                You can post a job yourself, while others are collected automatically from{" "}
                 <a href={SOURCE_LIST_URL} target="_blank" rel="noopener noreferrer" className={introLink}>
                   these sources
                 </a>

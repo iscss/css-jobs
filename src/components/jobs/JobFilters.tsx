@@ -20,7 +20,7 @@ const JobFilters = ({ onFiltersChange, currentFilters }: JobFiltersProps) => {
   const [selectedRegion, setSelectedRegion] = useState<string>("all");
   const [selectedCountry, setSelectedCountry] = useState<string>("all");
 
-  const jobTypes = ["PhD", "Postdoc", "Faculty", "Research Assistant", "Internship", "Other"];
+  const jobTypes = ["PhD", "Postdoc", "Faculty", "Research Staff", "Research Assistant", "Internship", "Other"];
 
   // Sync internal state with external filter changes
   useEffect(() => {

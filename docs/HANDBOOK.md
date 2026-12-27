@@ -520,7 +520,6 @@ without enabling it: the tables keep the protection they already have. To check:
 - **Carnegie Mellon is not seeded**: its Workday search returns HTTP 422 ([SOURCES.md](SOURCES.md#12-registered-but-inactive)).
 - **The admin "Inactive" job status button** offers a value the database rejects (`job_status` accepts only `active` and `filled`).
 - **Deadlines show a day early** to visitors in the Americas: a job closing June 30 reads "Apply by Jun 29", because the date is read as midnight UTC. The stored date is right.
-- **Some postdocs are labelled PhD.** `mapJobType` in `_shared/ingest.ts` looks for "PhD" and "doctoral position" before it looks for "postdoc". Correct a job with **Edit job**.
 - **The Remote filter finds almost nothing**, because the importer never marks a job as remote. It also matches locations that say "Remote".
 - **Some deadlines are listing end dates.** A few sites (St. Gallen and Bern UAS) give a date a year or more away, which is when the advert expires, not when applications close.
 - **The keyword filter reads the whole advert**, so a passing mention of a word on its list can reject a good job before the AI sees it ([INGESTION.md > Change the keyword filter](INGESTION.md#change-the-keyword-filter)).
@@ -576,6 +575,7 @@ without enabling it: the tables keep the protection they already have. To check:
 | `20260830000000_one_source_per_slot` | The nightly import now sends one source every 3 minutes (03:00 to 08:57 UTC) because requests sharing a worker went over its 2-second processor limit (HTTP 546). Adds `run_job_ingestion_one(slug)`. No function deploy needed |
 | `20260831000000_switch_off_vienna_and_delft` | Vienna and TU Delft (SuccessFactors) switched off: every job page answers HTTP 403 from the importer's servers. Switch back on if they allow `CSSJobsBot` |
 | `20260901000000_northwestern_any_year` | Northwestern's link pattern accepts any year; it had `/2026/` written in, so postings from 2027 would have been missed. No function deploy needed |
+| `20260902000000_research_staff_job_type` | Adds the **Research Staff** job type. Run it before deploying a site or importer that uses it |
 
 All were applied to production with `psql`. A new migration needs a new, later timestamp.
 

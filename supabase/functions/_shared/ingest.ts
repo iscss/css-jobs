@@ -20,6 +20,7 @@ export type JobType =
   | 'PhD'
   | 'Postdoc'
   | 'Faculty'
+  | 'Research Staff'
   | 'Research Assistant'
   | 'Internship'
   | 'Other';
@@ -192,20 +193,37 @@ function clamp(value: string, max: number): string {
   return (lastSpace > max * 0.8 ? cut.slice(0, lastSpace) : cut).trimEnd() + '…';
 }
 
+/**
+ * The board's category for a posting. "Research Staff" is research work that is not a faculty,
+ * postdoc or student post: scientists, analysts, research associates, coordinators, managers and
+ * directors. "Research Assistant" is student and entry-level (including pre-doctoral) work.
+ */
 export function mapJobType(raw: string | undefined, title: string): JobType {
   const haystack = `${raw ?? ''} ${title}`.toLowerCase();
 
-  if (/\bph\.?d\b|doctoral (student|position|researcher)|\bdphil\b/.test(haystack)) {
-    return 'PhD';
-  }
-  if (/post-?doc|postdoctoral|research fellow/.test(haystack)) return 'Postdoc';
+  // "Postdoctoral researcher" and "post-doctoral position" contain "doctoral ...", so PhD must not
+  // match inside them. When a title names both ("PhD or postdoc"), the first one named wins.
+  const phd = haystack.search(
+    /\bph\.?d\b|(?<!(?:post|pre)[-\s]?)doctoral (student|position|researcher|candidate)|\bdphil\b|\bdoktorand|\bdoktorat/,
+  );
+  const postdoc = haystack.search(/post-?\s?doc|research fellow/);
+  if (phd !== -1 && (postdoc === -1 || phd < postdoc)) return 'PhD';
+  if (/pre-?\s?doc/.test(haystack)) return 'Research Assistant';
+  if (postdoc !== -1) return 'Postdoc';
   if (/\bprofessor\b|faculty|lecturer|tenure|reader\b/.test(haystack)) {
     return 'Faculty';
   }
-  if (/research (assistant|technician|associate)|\bRA\b/.test(haystack)) {
+  if (/research (assistant|technician)|student (assistant|researcher)|\bRA\b/.test(haystack)) {
     return 'Research Assistant';
   }
   if (/intern(ship)?\b|\btrainee\b/.test(haystack)) return 'Internship';
+  if (
+    /\bresearcher\b|\bscientist\b|\bstatistician\b|\bdata analyst\b/.test(haystack) ||
+    /\bresearch\b.*\b(associate|analyst|coordinator|manager|director|officer|engineer|specialist)\b/.test(haystack) ||
+    /\bdirector of research\b|\b(junior|assistant|associate) specialist\b/.test(haystack)
+  ) {
+    return 'Research Staff';
+  }
   return 'Other';
 }
 

@@ -53,6 +53,7 @@ const CompactJobCard = ({ job, onViewDetails }: CompactJobCardProps) => {
       case 'postdoc': return { stripe: 'border-l-[#00796b]', tag: 'bg-[#e0f4f1] text-[#00796b]' };
       case 'faculty': return { stripe: 'border-l-brand-navy', tag: 'bg-[#e8ebf7] text-brand-navy' };
       case 'phd': return { stripe: 'border-l-[#3d5fb5]', tag: 'bg-[#e8eefb] text-[#3d5fb5]' };
+      case 'research staff': return { stripe: 'border-l-[#8a3b6b]', tag: 'bg-[#f7e9f1] text-[#8a3b6b]' };
       case 'research assistant':
       case 'ra': return { stripe: 'border-l-slate-500', tag: 'bg-slate-100 text-slate-600' };
       case 'internship': return { stripe: 'border-l-amber-500', tag: 'bg-amber-50 text-amber-700' };

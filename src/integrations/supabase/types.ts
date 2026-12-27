@@ -689,6 +689,7 @@ export type Database = {
         | "PhD"
         | "Postdoc"
         | "Faculty"
+        | "Research Staff"
         | "Research Assistant"
         | "Internship"
         | "Other"
@@ -825,6 +826,7 @@ export const Constants = {
         "PhD",
         "Postdoc",
         "Faculty",
+        "Research Staff",
         "Research Assistant",
         "Internship",
         "Other",

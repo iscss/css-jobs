@@ -215,6 +215,7 @@ const PendingJobFilters = ({
               <SelectItem value="PhD">PhD</SelectItem>
               <SelectItem value="Postdoc">Postdoc</SelectItem>
               <SelectItem value="Faculty">Faculty</SelectItem>
+              <SelectItem value="Research Staff">Research Staff</SelectItem>
               <SelectItem value="Research Assistant">Research Assistant</SelectItem>
               <SelectItem value="Internship">Internship</SelectItem>
               <SelectItem value="Other">Other</SelectItem>

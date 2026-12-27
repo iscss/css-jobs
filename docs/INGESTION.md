@@ -413,7 +413,7 @@ For a list someone has already collected and checked, such as a spreadsheet of o
 the list has no page to read. Done on 2026-12-27 for 44 openings (`source = 'openings-2026-12-27'`).
 
 1. **Check every row first:** the link opens the posting itself, it is still open, and it is not on the board already (compare `source_url`, then title and institution).
-2. **Write one `INSERT INTO jobs`** with a `source` name that marks the batch, `is_auto_imported = true`, the posting's address in `source_url`, and `ON CONFLICT DO NOTHING`. Use the job types the board uses (`PhD`, `Postdoc`, `Faculty`, `Research Assistant`, `Internship`, `Other`), give a real location, and leave the deadline empty if the posting states none.
+2. **Write one `INSERT INTO jobs`** with a `source` name that marks the batch, `is_auto_imported = true`, the posting's address in `source_url`, and `ON CONFLICT DO NOTHING`. Use the job types the board uses (`PhD`, `Postdoc`, `Faculty`, `Research Staff`, `Research Assistant`, `Internship`, `Other`), give a real location, and leave the deadline empty if the posting states none.
 3. **Run it in the SQL Editor.** The insert trigger files every row as pending, whatever the query says.
 4. **Approve them** in Pending Approvals. The organiser adds sections within 15 minutes and the link check covers them from then on.
 
@@ -753,6 +753,7 @@ rendering test of the profile page for every kind of account. Notable cases:
 
 - **Bot-protection pages are treated as failures.** HigherEdJobs answers 200 with a protection page; parsing it as
   RSS would report "0 jobs" and look like a quiet day.
+- **`mapJobType` reads the title.** "Research Staff" is research work that is not a faculty, postdoc or student post (scientists, analysts, research associates, managers, directors). "Research Assistant" is student, entry-level and pre-doctoral work. "Research Fellow" counts as a postdoc.
 - **`mapJobType` never returns `'RA'`.** That value exists in an old migration but not in production, so it would fail every insert.
 - **Malformed listings are skipped, not thrown.** One bad item must not abort a 100-item run.
 - **Any AI failure falls back to the keyword result.** An API error, refusal or unreadable reply never aborts a run.

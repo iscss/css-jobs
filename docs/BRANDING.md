@@ -145,6 +145,7 @@ The custom list, header and card styling lives with the pages that use it (`Head
 | Postdoc | `#00796b` | `#e0f4f1` on `#00796b` |
 | Faculty | navy `#0e1f6b` | `#e8ebf7` on navy |
 | PhD | `#3d5fb5` | `#e8eefb` on `#3d5fb5` |
+| Research Staff | plum `#8a3b6b` | `#f7e9f1` on `#8a3b6b` |
 | Research Assistant | slate `#64748b` | slate-100 on slate-600 |
 | Internship | amber `#f59e0b` | amber-50 on amber-700 |
 | Other | slate `#94a3b8` | slate-100 on slate-600 |

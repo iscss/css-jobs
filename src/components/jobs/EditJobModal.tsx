@@ -25,7 +25,7 @@ interface JobFormData {
   location: string;
   country: string;
   region: string;
-  job_type: 'PhD' | 'Postdoc' | 'Faculty' | 'Research Assistant' | 'Internship' | 'Other';
+  job_type: 'PhD' | 'Postdoc' | 'Faculty' | 'Research Staff' | 'Research Assistant' | 'Internship' | 'Other';
   description: string;
   requirements: string;
   application_deadline: string;
@@ -314,6 +314,7 @@ const EditJobModal = ({ job, isOpen, onClose, adminMode = false }: EditJobModalP
                   <SelectItem value="PhD">PhD</SelectItem>
                   <SelectItem value="Postdoc">Postdoc</SelectItem>
                   <SelectItem value="Faculty">Faculty</SelectItem>
+                  <SelectItem value="Research Staff">Research Staff</SelectItem>
                   <SelectItem value="Research Assistant">Research Assistant</SelectItem>
                   <SelectItem value="Internship">Internship</SelectItem>
                   <SelectItem value="Other">Other</SelectItem>
