@@ -262,6 +262,10 @@ A job's country is read from its location, or from its institution when the loca
 Jobs from Penn MEDIATED, then the UW Center for an Informed Public come first; everything else follows, newest first.
 The list of centers is `src/lib/pinnedCenters.ts`, and new postings from them move up by themselves. "Deadline soonest" sorts by date only.
 
+**Tidy job text.** Career sites leave empty lines, menus and broken sentences in their text. `supabase/functions/_shared/tidy.ts` cleans it in two places:
+the importer runs it on new jobs, and the site runs it when showing a job (`PostingText.tsx`), so older jobs look right without changing the database.
+It only removes space and whole lines on a short list of menu words (`FURNITURE`); add a word there when a site leaves something new.
+
 **Saved jobs.** Signed-in users bookmark jobs.
 
 **Admin dashboard** (`/admin`, needs `is_admin`):
@@ -576,6 +580,7 @@ without enabling it: the tables keep the protection they already have. To check:
 | `20260831000000_switch_off_vienna_and_delft` | Vienna and TU Delft (SuccessFactors) switched off: every job page answers HTTP 403 from the importer's servers. Switch back on if they allow `CSSJobsBot` |
 | `20260901000000_northwestern_any_year` | Northwestern's link pattern accepts any year; it had `/2026/` written in, so postings from 2027 would have been missed. No function deploy needed |
 | `20260902000000_research_staff_job_type` | Adds the **Research Staff** job type. Run it before deploying a site or importer that uses it |
+| `20260903000000_all_of_jobs_ac_uk_and_gesis` | jobs.ac.uk read through its search pages for every employer (its sitemap is gone), and GESIS switched on with the new `personio` reader. Deploy `ingest-jobs` and `check-listings` first |
 
 All were applied to production with `psql`. A new migration needs a new, later timestamp.
 

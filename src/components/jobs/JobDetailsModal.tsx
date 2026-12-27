@@ -8,7 +8,8 @@ import { MapPin, Building2, Calendar, ExternalLink, Mail, User, DollarSign, Cloc
 import { useSaveJob, useUnsaveJob, useCheckSavedJob } from '@/hooks/useSavedJobs';
 import { useAuth } from '@/contexts/AuthContext';
 import type { Tables } from '@/integrations/supabase/types';
-import LinkifiedText from './LinkifiedText';
+import PostingText from './PostingText';
+import { textBlocks } from '../../../supabase/functions/_shared/tidy.ts';
 import { parseStructured } from '@/lib/structured';
 
 type Job = Tables<'jobs'> & {
@@ -32,6 +33,8 @@ const JobDetailsModal = ({ job, isOpen, onClose }: JobDetailsModalProps) => {
 
   // The organised copy, when the AI sweep has made one; otherwise the original.
   const organised = parseStructured(job.structured);
+  // A section can hold nothing but the website's own menus: leave it out rather than show an empty heading.
+  const sections = (organised?.sections ?? []).filter((s) => textBlocks(s.text, job.title).length > 0);
 
   const formatDate = (dateString: string | null) => {
     if (!dateString) return 'Not specified';
@@ -96,23 +99,21 @@ const JobDetailsModal = ({ job, isOpen, onClose }: JobDetailsModalProps) => {
           <Separator />
 
           {/* Description: organised into sections when available, with a way back to the original */}
-          {organised && !showOriginal ? (
+          {organised && sections.length > 0 && !showOriginal ? (
             <div className="space-y-5">
               {organised.pay_range && (
                 <div className="flex items-start gap-3">
                   <DollarSign className="w-5 h-5 text-gray-400 mt-0.5" />
                   <div>
                     <p className="font-medium text-gray-900">Pay</p>
-                    <p className="text-gray-700">{organised.pay_range}</p>
+                    <p className="text-gray-700">{organised.pay_range.replace(/\s+/g, ' ')}</p>
                   </div>
                 </div>
               )}
-              {organised.sections.map((section, i) => (
+              {sections.map((section, i) => (
                 <div key={i}>
-                  <h3 className="text-lg font-semibold mb-3">{section.heading}</h3>
-                  <div className="prose prose-sm max-w-none">
-                    <LinkifiedText text={section.text} className="whitespace-pre-wrap text-gray-700" />
-                  </div>
+                  <h3 className="text-lg font-semibold mb-2">{section.heading}</h3>
+                  <PostingText text={section.text} title={job.title} />
                 </div>
               ))}
               <Button variant="ghost" size="sm" className="px-0 text-gray-500" onClick={() => setShowOriginal(true)}>
@@ -121,10 +122,8 @@ const JobDetailsModal = ({ job, isOpen, onClose }: JobDetailsModalProps) => {
             </div>
           ) : (
             <div>
-              <h3 className="text-lg font-semibold mb-3">Description</h3>
-              <div className="prose prose-sm max-w-none">
-                <LinkifiedText text={job.description} className="whitespace-pre-wrap text-gray-700" />
-              </div>
+              <h3 className="text-lg font-semibold mb-2">Description</h3>
+              <PostingText text={job.description} title={job.title} />
               {organised && (
                 <Button variant="ghost" size="sm" className="px-0 mt-2 text-gray-500" onClick={() => setShowOriginal(false)}>
                   Show organised view
@@ -136,10 +135,8 @@ const JobDetailsModal = ({ job, isOpen, onClose }: JobDetailsModalProps) => {
           {/* Requirements */}
           {job.requirements && (
             <div>
-              <h3 className="text-lg font-semibold mb-3">Requirements</h3>
-              <div className="prose prose-sm max-w-none">
-                <LinkifiedText text={job.requirements} className="whitespace-pre-wrap text-gray-700" />
-              </div>
+              <h3 className="text-lg font-semibold mb-2">Requirements</h3>
+              <PostingText text={job.requirements} title={job.title} />
             </div>
           )}
 

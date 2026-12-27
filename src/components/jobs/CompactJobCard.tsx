@@ -3,6 +3,7 @@ import { Bookmark, BookmarkCheck, Star } from 'lucide-react';
 import { useSaveJob, useUnsaveJob, useCheckSavedJob } from '@/hooks/useSavedJobs';
 import { useAuth } from '@/contexts/AuthContext';
 import type { Tables } from '@/integrations/supabase/types';
+import { summaryLine } from '../../../supabase/functions/_shared/tidy.ts';
 
 type Job = Tables<'jobs'> & {
   job_tags: { id: string; tag: string; }[]
@@ -119,7 +120,7 @@ const CompactJobCard = ({ job, onViewDetails }: CompactJobCardProps) => {
       {place && <p className="text-xs text-[#777] mb-2.5">{place}</p>}
 
       <p className="text-[12.5px] leading-relaxed text-[#666] line-clamp-2">
-        {truncateText(job.description, 160)}
+        {truncateText(summaryLine(job.description, job.title), 160)}
       </p>
     </div>
   );

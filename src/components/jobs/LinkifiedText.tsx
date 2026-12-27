@@ -1,15 +1,10 @@
 import React from 'react';
 import { splitLinks } from '@/lib/linkify';
 
-interface LinkifiedTextProps {
-  text: string;
-  className?: string;
-}
-
 // Plain text with web addresses turned into links. Built from React elements,
 // never raw HTML, so posting text cannot inject markup.
-const LinkifiedText = ({ text, className }: LinkifiedTextProps) => (
-  <p className={className}>
+const LinkifiedText = ({ text }: { text: string }) => (
+  <>
     {splitLinks(text).map((part, i) =>
       part.type === 'link' ? (
         <a
@@ -25,7 +20,7 @@ const LinkifiedText = ({ text, className }: LinkifiedTextProps) => (
         <React.Fragment key={i}>{part.value}</React.Fragment>
       ),
     )}
-  </p>
+  </>
 );
 
 export default LinkifiedText;

@@ -25,6 +25,7 @@ import {
   noticeDeadline,
   pdfJobsAdapter,
   bocconiAdapter,
+  personioAdapter,
   setPdfTextReader,
 } from '../../supabase/functions/_shared/adapters.ts';
 
@@ -1471,5 +1472,84 @@ describe('bocconiAdapter', () => {
     await expect(bocconiAdapter(FEED, {})).rejects.toThrow('no position rows');
     vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response('', { status: 500 })));
     await expect(bocconiAdapter(FEED, {})).rejects.toThrow('HTTP 500');
+  });
+});
+
+describe('personioAdapter', () => {
+  const position = (id: number, name: string, text: string, company = 'GESIS e.V.') => `<position>
+    <id>${id}</id><subcompany>${company}</subcompany><office>Köln</office>
+    <additionalOffices><office>Mannheim</office></additionalOffices>
+    <department>Computational Social Science</department><name>${name}</name>
+    <jobDescriptions>${text && `<jobDescription><name>Your tasks will be:</name><value><![CDATA[${text}]]></value></jobDescription>
+      <jobDescription><name> </name><value><![CDATA[<p>Please apply via our Online-application portal until&nbsp;<strong>January 4, 2027</strong>.</p>]]></value></jobDescription>`}</jobDescriptions>
+    <jobDescriptionCombined><![CDATA[everything again]]></jobDescriptionCombined>
+    <createdAt>2026-11-26T11:18:05+00:00</createdAt></position>`;
+  const long = '<p>Collect and study digital behavioral data.</p><ul><li>Publish</li><li>Teach</li></ul>';
+  const feed = (...positions: string[]) => `<?xml version="1.0"?><workzag-jobs>${positions.join('')}</workzag-jobs>`;
+  const config = { institution: 'GESIS', country: 'Germany' };
+  const URL_EN = 'https://gesis.jobs.personio.de/xml?language=en';
+
+  it('reads the feed with place, deadline and full text', async () => {
+    vi.stubGlobal('fetch', mockFetch(feed(position(2907622, 'Researcher (Postdoc) on Digital Behavioral Data (CSS-127)', long))));
+    const [job, ...rest] = await personioAdapter(URL_EN, config);
+    expect(rest).toHaveLength(0);
+    expect(job).toMatchObject({
+      title: 'Researcher (Postdoc) on Digital Behavioral Data (CSS-127)', institution: 'GESIS', location: 'Köln, Germany',
+      sourceUrl: 'https://gesis.jobs.personio.de/job/2907622?language=en', sourceJobId: '2907622',
+      postedAt: '2026-11-26T11:18:05+00:00',
+    });
+    expect(job.description).toMatch(/^Application deadline: 2027-01-04\.\n\nYour tasks will be:\nCollect and study/);
+    expect(job.description).toContain('• Publish');
+    expect(job.description).not.toContain('everything again');
+  });
+
+  it('skips staff-only vacancies, standing invitations, apprenticeships and jobs without text', async () => {
+    vi.stubGlobal('fetch', mockFetch(feed(
+      position(1, 'Postdoc in Conversational AI (CSS-128_intern)', long, 'Interne Ausschreibungen e.V.'),
+      position(2, 'Unsolicited application for a compulsory student internship', long),
+      position(3, 'Ausbildung zur*zum Fachangestellten', long),
+      position(4, 'Studentische Hilfskraft', ''),
+      position(5, 'Research Internship, Survey Methods', long),
+    )));
+    expect((await personioAdapter(URL_EN, config)).map((job) => job.sourceJobId)).toEqual(['5']);
+  });
+
+  it('accepts an empty list but not a blocked or changed page', async () => {
+    vi.stubGlobal('fetch', mockFetch(feed()));
+    expect(await personioAdapter(URL_EN, config)).toEqual([]);
+    vi.stubGlobal('fetch', mockFetch('<html>Just a moment</html>'));
+    await expect(personioAdapter(URL_EN, config)).rejects.toThrow('did not return a job list');
+    vi.stubGlobal('fetch', mockFetch('', false, 403));
+    await expect(personioAdapter(URL_EN, config)).rejects.toThrow('HTTP 403');
+  });
+});
+
+describe('a board with many employers (jobs.ac.uk)', () => {
+  const posting = (org: unknown) => `<h1>Research Fellow</h1><script type="application/ld+json">${JSON.stringify({
+    '@type': 'JobPosting', title: 'Research Fellow', description: '<p>Study society with data.</p>', hiringOrganization: org,
+    validThrough: '2027-01-17T00:00:00+00:00', datePosted: '2026-12-21T00:00:00+00:00',
+    jobLocation: [{ address: { addressLocality: 'Coventry', addressRegion: 'England', addressCountry: 'United Kingdom' } }],
+  })}</script>`;
+  const pages: Record<string, string> = {
+    'https://www.jobs.ac.uk/search/?keywords=a': '<a href="/job/DUA618/research-fellow">Research Fellow</a><a href="/job/DUB1/x">X</a><a href="/about/">About</a>',
+    'https://www.jobs.ac.uk/search/?keywords=b': '<a href="/job/DUA618/research-fellow">Research Fellow</a>',
+    'https://www.jobs.ac.uk/job/DUA618/research-fellow': posting({ '@type': 'Organization', name: 'University of Warwick' }),
+    'https://www.jobs.ac.uk/job/DUB1/x': posting(undefined),
+  };
+
+  it('credits each job to its own employer, reads each page once, and skips a job without an employer', async () => {
+    const fetched: string[] = [];
+    vi.stubGlobal('fetch', vi.fn((url: string) => {
+      fetched.push(url);
+      return Promise.resolve({ status: 200, url, text: () => Promise.resolve(pages[url]) });
+    }));
+    const jobs = await htmlJobsAdapter('https://www.jobs.ac.uk/search/?keywords=a', {
+      institution: 'jobs.ac.uk', institution_from: 'posting', link_pattern: '/job/', delay_ms: 0,
+      extra_list_urls: ['https://www.jobs.ac.uk/search/?keywords=b'],
+    });
+    expect(jobs).toHaveLength(1);
+    expect(jobs[0]).toMatchObject({ institution: 'University of Warwick', location: 'Coventry, England, United Kingdom' });
+    expect(jobs[0].description).toContain('Application deadline: 2027-01-17.');
+    expect(fetched).toHaveLength(4);
   });
 });

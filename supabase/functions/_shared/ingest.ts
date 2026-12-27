@@ -4,6 +4,8 @@
 // satisfy the jobs table constraints, and rejects anything that cannot.
 // Keeping the validation here means a new source cannot bypass it.
 
+import { tidyText } from './tidy.ts';
+
 export interface RawJob {
   title: string;
   institution: string;
@@ -148,6 +150,17 @@ const NAMED_ENTITIES: Record<string, string> = {
   uuml: 'ü',
   ouml: 'ö',
   auml: 'ä',
+  euro: '€',
+  pound: '£',
+  szlig: 'ß',
+  oslash: 'ø',
+  aring: 'å',
+  aelig: 'æ',
+  egrave: 'è',
+  agrave: 'à',
+  ccedil: 'ç',
+  bull: '•',
+  middot: '·',
 };
 
 // Feeds escape entities in titles as well as bodies, so this runs over both.
@@ -156,8 +169,11 @@ export function decodeEntities(text: string): string {
     .replace(/&#x([0-9a-f]+);/gi, (_, hex) =>
       String.fromCodePoint(parseInt(hex, 16)))
     .replace(/&#(\d+);/g, (_, dec) => String.fromCodePoint(Number(dec)))
-    .replace(/&([a-z]+);/gi, (match, name) =>
-      NAMED_ENTITIES[name.toLowerCase()] ?? match);
+    .replace(/&([a-z]+);/gi, (match, name) => {
+      const character = NAMED_ENTITIES[name.toLowerCase()];
+      // "&Uuml;" is the capital of "&uuml;".
+      return character === undefined ? match : /^[A-Z][a-z]/.test(name) ? character.toUpperCase() : character;
+    });
 }
 
 const HAS_TAGS = /<\/?[a-z][^>]*>/i;
@@ -170,17 +186,24 @@ export function stripHtml(html: string): string {
   return HAS_TAGS.test(once) ? stripHtmlOnce(once) : once;
 }
 
+// In HTML a line break in the source is only a space; the tags are what separate paragraphs. Text
+// with no such tags (a plain feed) keeps its own line breaks.
+const BLOCK_TAGS = /<(?:p|div|br|li|h[1-6]|tr)\b/i;
+
 function stripHtmlOnce(html: string): string {
+  const source = html.replace(/<!--[\s\S]*?-->/g, ' ');
   return decodeEntities(
-    html
+    (BLOCK_TAGS.test(source) ? source.replace(/\s+/g, ' ') : source)
       .replace(/<script[\s\S]*?<\/script>/gi, ' ')
       .replace(/<style[\s\S]*?<\/style>/gi, ' ')
       .replace(/<li[^>]*>/gi, '\n• ')
-      .replace(/<\/(p|div|h[1-6]|ul|ol|tr)>/gi, '\n\n')
+      .replace(/<(p|div|h[1-6]|ul|ol|table|tr|section|article)\b[^>]*>/gi, '\n')
+      .replace(/<\/(p|div|h[1-6]|ul|ol|table|tr|section|article)>/gi, '\n\n')
       .replace(/<br\s*\/?>/gi, '\n')
       .replace(/<[^>]+>/g, ' '),
   )
     .replace(/[ \t]+/g, ' ')
+    .replace(/ ?\n ?/g, '\n')
     .replace(/\n{3,}/g, '\n\n')
     .trim();
 }
@@ -439,7 +462,7 @@ export async function normalizeJob(
     decodeEntities(raw.institution || '').trim().replace(/\s+/g, ' '),
     INSTITUTION_MAX,
   );
-  const description = clamp(stripHtml(raw.description), DESCRIPTION_MAX);
+  const description = clamp(tidyText(stripHtml(raw.description), title), DESCRIPTION_MAX);
   const sourceUrl = requireUrl(raw.sourceUrl);
 
   // Anything failing here would be rejected by the database anyway; skipping

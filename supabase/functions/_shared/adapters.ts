@@ -1000,7 +1000,8 @@ export async function ucRecruitAdapter(
 // closing date written as 18.12.2026, 18/12/2026 or 2026-12-18, for sites that give it as text
 // in another language: it is rewritten as "Application deadline: 2026-12-18.") and `employers`
 // (keep a job only if its JobPosting's hiringOrganization contains one of these words) apply. A sitemap is how
-// jobs.ac.uk (UK universities, many employers on one site) and Houston are read.
+// Houston is read. `institution_from: "posting"` takes each job's institution from its JobPosting,
+// for a board with many employers: jobs.ac.uk, read through its search pages.
 // Closed jobs answer 404 or redirect, so the ordinary link check catches them.
 function absoluteUrl(href: string, base: string): string | null {
   try {
@@ -1196,12 +1197,11 @@ export async function htmlJobsAdapter(
       continue;
     }
     const posting = jobPostingFromHtml(html);
-    if (employers.length) {
-      const org = posting?.hiringOrganization;
-      const name = String(typeof org === 'object' && org ? (org as { name?: unknown }).name ?? '' : org ?? '')
-        .toLowerCase();
-      if (!employers.some((word) => name.includes(word))) continue;
-    }
+    const org = posting?.hiringOrganization;
+    const employer = String(typeof org === 'object' && org ? (org as { name?: unknown }).name ?? '' : org ?? '').trim();
+    if (employers.length && !employers.some((word) => employer.toLowerCase().includes(word))) continue;
+    // On a board of many employers, a job without one cannot be credited to anybody.
+    if (config.institution_from === 'posting' && !employer) continue;
     const headings = [...html.matchAll(/<h1[^>]*>([\s\S]*?)<\/h1>/gi)].map((match) => match[1]);
     const heading = config.title_from === 'last-h1' ? headings[headings.length - 1] : headings[0];
     const title = config.title_from === 'list' && listText
@@ -1217,7 +1217,7 @@ export async function htmlJobsAdapter(
     }
     jobs.push({
       title,
-      institution,
+      institution: config.institution_from === 'posting' ? employer : institution,
       location: jobPostingLocation(posting) ?? String(config.location ?? 'See posting'),
       description: deadline && !Number.isNaN(deadline.getTime())
         ? `Application deadline: ${deadline.toISOString().slice(0, 10)}.\n\n${description}`
@@ -1722,12 +1722,73 @@ function stripHtmlCells(row: string): string[] {
     .filter(Boolean);
 }
 
+// Career sites on Personio (GESIS), through the XML feed every Personio site offers at /xml. One
+// request holds every job with its full text. The feed also lists vacancies for the institution's
+// own staff, whose public page answers 404: they are skipped, as are standing invitations to apply
+// and apprenticeships. A job that is taken down answers 404, so the ordinary link check catches it.
+// config: `institution` (required), `country` (added to the office), `exclude_title` (a regular
+// expression), `max_jobs` (default 60).
+export async function personioAdapter(
+  feedUrl: string,
+  config: Record<string, unknown>,
+): Promise<RawJob[]> {
+  const institution = String(config.institution ?? '');
+  if (!institution) throw new Error('personio source needs config.institution');
+  const exclude = new RegExp(
+    String(config.exclude_title ?? 'unsolicited|speculative|initiativbewerbung|\\bausbildung\\b|apprentice'),
+    'i',
+  );
+  const response = await fetch(feedUrl, { headers: { 'User-Agent': USER_AGENT, Accept: 'application/xml' } });
+  if (response.status !== 200) throw new Error(`Personio feed returned HTTP ${response.status}`);
+  const xml = await response.text();
+  if (!/<workzag-jobs/i.test(xml)) throw new Error('Personio feed did not return a job list');
+
+  const feed = new URL(feedUrl);
+  const jobs: RawJob[] = [];
+  for (const [, position] of xml.matchAll(/<position>([\s\S]*?)<\/position>/gi)) {
+    const id = tag(position, 'id');
+    const title = stripHtml(tag(position, 'name') ?? '').replace(/\s+/g, ' ').trim();
+    if (!id || !title || exclude.test(title)) continue;
+    if (/\bintern(?:e|al)\b/i.test(tag(position, 'subcompany') ?? '') || /_intern\b/i.test(title)) continue;
+
+    const parts = [...position.matchAll(/<jobDescription>([\s\S]*?)<\/jobDescription>/gi)].map(([, part]) => {
+      const heading = stripHtml(tag(part, 'name') ?? '').trim();
+      const body = stripHtml(tag(part, 'value') ?? '');
+      return body ? `${heading ? `${heading}\n` : ''}${body}` : '';
+    });
+    const text = parts.filter(Boolean).join('\n\n');
+    if (!text) continue;
+    // "Please apply via our online application portal until January 17, 2027."
+    const until = text.match(/(?:apply|application|bewerb)[^.]{0,120}?\b(?:until|by|bis(?:\s+zum)?)\s+([^\n]{0,30})/i)?.[1];
+    const deadline = noticeDeadline(text) ?? (until ? writtenDate(until) : null);
+
+    const office = tag(position, 'office');
+    const country = config.country ? String(config.country) : '';
+    const link = new URL(`/job/${id}`, feed);
+    if (feed.searchParams.get('language')) link.searchParams.set('language', feed.searchParams.get('language') ?? '');
+    jobs.push({
+      title,
+      institution,
+      location: [office, country].filter(Boolean).join(', ') || 'See posting',
+      description: deadline ? `Application deadline: ${deadline}.\n\n${text}` : text,
+      jobType: title,
+      sourceUrl: link.href,
+      sourceJobId: id,
+      applicationUrl: link.href,
+      postedAt: tag(position, 'createdAt'),
+    });
+    if (jobs.length >= Number(config.max_jobs ?? 60)) break;
+  }
+  return jobs;
+}
+
 export const ADAPTERS: Record<
   string,
   (feedUrl: string, config: Record<string, unknown>) => Promise<RawJob[]>
 > = {
   'pdf-jobs': pdfJobsAdapter,
   'bocconi': bocconiAdapter,
+  'personio': personioAdapter,
   'rss-jobrxiv': jobRxivAdapter,
   'rss-comses': comsesAdapter,
   'rss-generic': genericRssAdapter,

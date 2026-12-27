@@ -84,7 +84,8 @@ local copy, not from production.
 | `todo-ethzurich` | ETH Zurich | `html-jobs` | `jobs.ethz.ch`, links `/job/view/` | 365 days | Added 2026-11-27. Up to 40 per night, academic titles only. **New reader**. Redeploy `ingest-jobs` first |
 | `hrm-itcopenhagen` | IT University of Copenhagen | `html-jobs` | HR-Manager list `customer=ituniversitetet` | 365 days | Added 2026-11-27. Full advert text read from `AdvertisementContent`. **New reader**. Redeploy `ingest-jobs` first |
 | `todo-wzbberlinsocialsciencecenter` | WZB Berlin Social Science Center | `html-jobs` | `wzb.helixjobs.com` | 365 days | Added 2026-11-27. Few postings (1 at the time of testing). **New reader**. Redeploy `ingest-jobs` first |
-| `jobsacuk` | UK universities on jobs.ac.uk (Oxford, Cambridge, King's, LSE, Bristol, Loughborough) | `html-jobs` | `jobs.ac.uk/sitemap.xml`, employer filter | 365 days | Added 2026-11-27. Opens up to 140 jobs (subject words first) and keeps the six employers: 42 found in a test. These six institutions' own rows stay off. Redeploy `ingest-jobs` first |
+| `jobsacuk` | jobs.ac.uk, every employer (UK universities, and others abroad that advertise there) | `html-jobs`, `institution_from: "posting"` | `jobs.ac.uk/search/`, 13 searches about our subject | 365 days | Changed 2026-12-27 (migration `20260903000000`). It read six universities from `sitemap.xml`, which now answers 404, so it had stopped finding jobs. It now reads the first page (25 jobs) of each search and credits each job to the employer in its `JobPosting`. `robots.txt` allows `/search/` and `/job/`. The rows of the six institutions stay off. To cover a new subject, add a search to `extra_list_urls` |
+| `gesis` | GESIS – Leibniz Institute for the Social Sciences | `personio` | `gesis.jobs.personio.de/xml?language=en` | 365 days | Added 2026-12-27. gesis.org answers 403, but its recruiting system has a public feed with every job's full text. On that day: 16 entries, 3 real openings (the rest were vacancies for GESIS's own staff, standing invitations to apply, or had no text) |
 | `own-houston` | University of Houston | `html-jobs` | `careers.uh.edu/sitemap.xml` | 365 days | Added 2026-11-27. **Unreliable**: an AWS bot challenge (HTTP 202) blocks most pages, so expect few jobs. Reads 15 a night with the 5 second delay its robots.txt asks for. Redeploy `ingest-jobs` first |
 | `todo-coloradoboulder` | University of Colorado Boulder | `html-jobs` | `jobs.colorado.edu/jobs/SearchJobs` | 365 days | Added 2026-11-27. 25 a night from the paged list; 40 in a test. Redeploy `ingest-jobs` first |
 | `todo-konstanz` | University of Konstanz | `html-jobs` | `stellen.uni-konstanz.de/sitemap.xml.gz` | 365 days | Added 2026-11-27. 16 found in a test. Redeploy `ingest-jobs` first |
@@ -123,7 +124,6 @@ and `config.note`. To switch one on after it is fixed: `UPDATE job_sources SET i
 | `pageup-umass` | UMass Amherst (CSSI) | PageUp | **Blocked** | The same AWS bot challenge as Columbia |
 | `harvard` | Harvard (Computational Policy Lab, Kennedy School) | Not identified | **Blocked** | The jobs page answers HTTP 403 to automated requests |
 | `koc` | Koç University (CCSS) | Not identified | **Blocked** | HTTP 403 to automated requests |
-| `gesis` | GESIS | Not identified | **Blocked** | HTTP 403 to automated requests |
 | `cuhk` | The Chinese University of Hong Kong | Not identified | Unverified | The Personnel Office address did not resolve from the network it was checked on |
 | `microsoft-research` | Microsoft Research | Eightfold | **Unreliable** | Its search API (`apply.careers.microsoft.com/api/pcsx/search`) answered once with data on 2026-11-07 and then nothing, after an HTTP 429 earlier. It is rate limited, so a reader needs slow, patient requests; read Microsoft's terms first |
 
@@ -138,9 +138,13 @@ Carnegie Mellon (`wd-cmu`) is not seeded in production: its Workday search retur
 | jobRxiv | Works locally, blocked from Supabase | Real RSS with structured location, type and company. `posts_per_page=100` works; `paged` does not. Rate-limits (HTTP 429) if hit quickly. Needs an allow-list from jobRxiv or a different network (see [HANDBOOK > Known issues](HANDBOOK.md#known-issues-and-future-work)) |
 | CoMSES Net | Working | RSS with no structured institution or location; institution is recovered from the text. Lists old postings. The feed escapes its HTML twice (handled) |
 | Workday university sites | Working | The public JSON search. A removed posting answers 404, or 403 for some tenants |
-| Euraxess | No read API | Its XML guidelines are for submitting jobs. No RSS or JSON export; would need HTML scraping |
+| Euraxess | Not allowed | `robots.txt` disallows its job pages (`/jobs/*`). No feed |
 | HigherEdJobs | Blocked | Documented category feeds return an Imperva/Incapsula bot-protection page instead of RSS |
-| jobs.ac.uk | Feeds moved | `/feeds` 404s. `robots.txt` is permissive and a sitemap exists (about 8,000 URLs), so a sitemap-based adapter is possible but needs per-page HTML parsing |
+| jobs.ac.uk | Working | No feed, and its sitemap disappeared in December 2026. Read through its search pages, which `robots.txt` allows. Job pages carry a complete `JobPosting` block |
+| AcademicTransfer (Netherlands) | Possible, not built | `robots.txt` allows it with 10 seconds between requests. Several hundred academic jobs, most Dutch universities. Checked 2026-12-27 |
+| Academic Jobs Online, by subject | Possible, not built | Pages by discipline (`/ajo/SOC`, `/ajo/DS`, `/ajo/PS`) list openings at every university that uses it. Its pages have no `JobPosting`, so the employer must be read from the page. 5 seconds between requests |
+| Predoc.org | Possible, ask first | Over 100 research assistant and predoctoral jobs, mostly in the social sciences; a list its owners compile, so ask before reading it |
+| Jobbnorge (Norway) | Possible, terms unread | Most Norwegian universities advertise there. A public API exists |
 | Nature Careers / AJO | Not RSS | HTML only at the URLs tried; needs more investigation |
 | LinkedIn / Indeed | Excluded | Scraping is prohibited by their terms of service |
 
@@ -187,7 +191,7 @@ column is how the lab's **host institution** is covered as a job source (section
 | 12 | Microsoft Research: Computational Social Science | Microsoft | [microsoft.com/.../computational-social-science](https://www.microsoft.com/en-us/research/theme/computational-social-science/) | OK. [Careers](https://www.microsoft.com/en-us/research/careers/) | `microsoft-research`, inactive (blocked) |
 | 13 | Computational Social Science Institute (CSSI) | UMass Amherst | [cssi.umass.edu](https://www.cssi.umass.edu/) | OK. Its [Join Us](http://www.cssi.umass.edu/join) page | `pageup-umass`, inactive (blocked) |
 | 14 | Center for Computational Social Sciences (CCSS) | Koç University, Turkey | [research.ku.edu.tr/.../ccss](https://research.ku.edu.tr/research-infrastructure/research-centers-and-units/ccss/) | **HTTP 403** | `koc`, inactive (blocked) |
-| 15 | GESIS: Computational Social Science department | GESIS Leibniz Institute for the Social Sciences, Germany | [gesis.org/.../computational-social-science](https://www.gesis.org/en/institute/about-us/departments/computational-social-science) | **HTTP 403** | `gesis`, inactive (blocked) |
+| 15 | GESIS: Computational Social Science department | GESIS Leibniz Institute for the Social Sciences, Germany | [gesis.org/.../computational-social-science](https://www.gesis.org/en/institute/about-us/departments/computational-social-science) | **HTTP 403** | `gesis`, active since 2026-12-27 (through its Personio feed) |
 | 16 | Computational Social Science @ CUHK | The Chinese University of Hong Kong | [cssl.socsc.cuhk.edu.hk](https://cssl.socsc.cuhk.edu.hk/) | OK | `cuhk`, inactive (unverified) |
 | 17 | Computational Story Lab | University of Vermont | [compstorylab.org](https://www.compstorylab.org/) | OK | `atom-uvm`, inactive (needs an adapter) |
 
@@ -452,13 +456,13 @@ latest year.
 
 The how-to steps are in [INGESTION.md > How-to guides](INGESTION.md#how-to-guides). What to do next, by effort:
 
-1. **Switch on the blocked sources by asking the owners.** One message, from ISCSS, to Columbia, UMass Amherst, Harvard, Koç, GESIS and jobRxiv: the importer reads the public careers pages once a day and identifies itself as `CSSJobsBot`. Columbia and UMass then also need a PageUp reader.
+1. **Switch on the blocked sources by asking the owners.** One message, from ISCSS, to Columbia, UMass Amherst, Harvard, Koç and jobRxiv: the importer reads the public careers pages once a day and identifies itself as `CSSJobsBot`. Columbia and UMass then also need a PageUp reader.
 2. **Write the missing readers**, each about a day with tests (SAP SuccessFactors, PeopleAdmin and the University of California system are done): Eploy, HR-Manager, a plain page reader for labs that list openings on a static page (Human Nature Lab's Open Positions, CSSI's Join Us).
 3. **More Workday universities** are one row each (see [INGESTION.md](INGESTION.md#add-a-source-that-an-existing-adapter-can-read)). When a university's careers site is not obviously Workday, look at a job's apply link: Yale's front end is Phenom People, but its apply links point at Workday.
 4. **Microsoft Research** needs its terms read first.
 5. **Announcing the board.** varyCSS, the SICSS location hosts and the conference lists above are where to tell people the board exists.
 
-**The message to send a site that blocks the importer** (jobRxiv, Columbia, UMass Amherst, Harvard, Koç, GESIS). Send it from an ISCSS address to the site's web, IT or HR contact:
+**The message to send a site that blocks the importer** (jobRxiv, Columbia, UMass Amherst, Harvard, Koç). Send it from an ISCSS address to the site's web, IT or HR contact:
 
 > Subject: Allowing a small, polite job reader for the ISCSS job board
 >
@@ -480,6 +484,8 @@ admin to approve it.
 ## 5. Institutions suggested on 2026-11-26
 
 ISCSS set a goal of covering these 92 institutions as job sources. "Covered" means the importer reads the institution's own careers site every night, so its postings reach the review queue.
+
+**Changed on 2026-12-27:** GESIS was switched on and jobs.ac.uk now covers every employer there (section 1.1), so 70 sources are active and GESIS is no longer among those off below.
 
 **Status on 2026-11-30.** 69 sources are active (the institutions above, plus the shared feeds jobRxiv, CoMSES and jobs.ac.uk). The last full nightly import (03:00 UTC on 2026-11-30, one source every 3 minutes, about 3.5 hours in all) ran 65 of 69 sources by the time it was first checked, all with HTTP 200 from the importer, and the other four were still waiting for their turn. The only failure was **jobRxiv: HTTP 403 every night since 2026-11-04**, a block on Supabase's servers that only jobRxiv can lift, so 68 of the 69 are producing jobs. Vienna and TU Delft were switched off on 2026-11-29 for the same kind of block. The five sources that had been killed by the processor limit (UCLA, UT Austin, William & Mary, Colorado Boulder, IT University of Copenhagen) ran cleanly. Anything that looks different from this is worth a look: [Check that the sources are healthy](INGESTION.md#check-that-the-sources-are-healthy).
 
