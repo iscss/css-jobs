@@ -12,7 +12,7 @@ import { filterJobs, hasFilters, NO_FILTERS, type JobListFilters, type JobSort }
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import type { Tables } from '@/integrations/supabase/types';
 
-const SOURCE_LIST_URL = "https://github.com/iscss/css-jobs/blob/main/docs/SOURCES.md#11-active";
+const SOURCE_LIST_URL = "https://github.com/iscss/css-jobs/blob/main/docs/SOURCE-LIST.md";
 const CONTACT_EMAIL = "contact-us@mediated.upenn.edu";
 const introLink = "font-medium text-brand-navy underline underline-offset-2 hover:no-underline";
 

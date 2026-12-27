@@ -254,7 +254,7 @@ a version that is at least a few days old (`unpdf@1.9.1`). To run a reader exact
 `.ts` file that imports `ADAPTERS` and `setPdfTextReader` from `_shared/adapters.ts`, registers `readPdfText` from
 `_shared/pdf.ts`, and run it with `deno run -A --node-modules-dir=none`. Delete the `deno.lock` it leaves in the repository.
 
-**6. Document, then ship.** Update the tables and counts in [SOURCES.md](SOURCES.md), the adapters table above and the
+**6. Document, then ship.** Add the institution to [SOURCE-LIST.md](SOURCE-LIST.md) (the plain list visitors see), and update the tables and counts in [SOURCES.md](SOURCES.md), the adapters table above and the
 migration list in [HANDBOOK.md](HANDBOOK.md); run `npx tsc --noEmit`, `npx vitest run` and `npm run build`. Deploy in this
 order: the functions that changed (`ingest-jobs`, and `check-listings` if `liveness.ts` changed), then the SQL in the
 SQL Editor, because a source switched on before its reader exists only logs "unknown adapter". The next morning run the
@@ -327,7 +327,8 @@ SELECT slug, config->>'status' AS status, config->>'note' AS note FROM job_sourc
 - **unverified**: check the address from another network and identify the platform.
 
 When it works: `UPDATE job_sources SET is_active = true, config = config - 'status' - 'note' WHERE slug = '...';`
-and set `adapter` to the real one if it was a placeholder.
+and set `adapter` to the real one if it was a placeholder. Then move the institution to its country in
+[SOURCE-LIST.md](SOURCE-LIST.md), the plain list visitors see.
 
 ### Write a new adapter
 

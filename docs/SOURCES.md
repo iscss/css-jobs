@@ -10,6 +10,9 @@ could supply more. Part of the [CSS Jobs documentation](../README.md#documentati
 - **The institutions suggested in November 2026, and where each stands:** [section 5](#5-institutions-suggested-on-2026-11-26)
 - **The curated hiring sheet:** [section 6](#6-the-hiring-sheet)
 
+The plain list for visitors, linked from the top of the site, is [SOURCE-LIST.md](SOURCE-LIST.md). Update it whenever a source
+is switched on or off here.
+
 How the importer works is in [INGESTION.md](INGESTION.md); how to add a source is in
 [INGESTION.md > How-to guides](INGESTION.md#how-to-guides).
 

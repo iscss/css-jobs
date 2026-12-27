@@ -83,6 +83,7 @@ Four documents, each with one job. They link to each other for details.
 |----------|-------------|
 | **[docs/HANDBOOK.md](docs/HANDBOOK.md)** | Running and handing over the project: architecture, database, roles, security, deployment, production setup and operations, local development, known issues |
 | **[docs/INGESTION.md](docs/INGESTION.md)** | The importer: sources and adapters, the AI verdict, the link check, the organiser, schedules, tests |
+| **[docs/SOURCE-LIST.md](docs/SOURCE-LIST.md)** | The plain list of career sites the board reads, written for visitors and linked from the top of the site |
 | **[docs/SOURCES.md](docs/SOURCES.md)** | Where jobs come from, and the wider CSS community (labs and centers, varyCSS, SICSS) as candidate sources |
 | **[docs/BRANDING.md](docs/BRANDING.md)** | Colours, fonts, layout, badges, logo, accessibility, and the design reference |
 
