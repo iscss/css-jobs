@@ -66,8 +66,9 @@ King's College London, the London School of Economics, Oxford and Warwick. Some 
 
 - **Austria:** Graz University of Technology
 - **Denmark:** IT University of Copenhagen, Technical University of Denmark, University of Copenhagen
-- **Germany:** European University Viadrina, GESIS – Leibniz Institute for the Social Sciences, Heinrich Heine University Düsseldorf, Max Planck Institute for Human
-  Development, University of Bremen, University of Konstanz, University of Mannheim, WZB Berlin Social Science Center
+- **Germany:** European University Viadrina, GESIS – Leibniz Institute for the Social Sciences, Heinrich Heine University
+  Düsseldorf, Max Planck Institute for Human Development, University of Bremen, University of Konstanz, University of
+  Mannheim, WZB Berlin Social Science Center
 - **Italy:** Bocconi University, European University Institute
 - **Netherlands:** University of Amsterdam, University of Groningen
 - **Switzerland:** Bern University of Applied Sciences, ETH Zurich, University of St. Gallen, University of Zurich
@@ -80,7 +81,7 @@ King's College London, the London School of Economics, Oxford and Warwick. Some 
 ## Job boards
 
 - [CoMSES Net](https://www.comses.net/)
-- [jobs.ac.uk](https://www.jobs.ac.uk/)
+- [jobs.ac.uk](https://www.jobs.ac.uk/), searched for computational social science and related subjects
 
 ## Not collected automatically
 
