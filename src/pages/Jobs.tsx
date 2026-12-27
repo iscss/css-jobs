@@ -6,6 +6,7 @@ import Footer from "@/components/layout/Footer";
 import CompactJobCard from "@/components/jobs/CompactJobCard";
 import JobDetailsModal from "@/components/jobs/JobDetailsModal";
 import JobFilters from "@/components/jobs/JobFilters";
+import ResultsSummary from "@/components/jobs/ResultsSummary";
 import { useJobs } from "@/hooks/useJobs";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import type { Tables } from '@/integrations/supabase/types';
@@ -235,8 +236,6 @@ const Jobs = () => {
     );
   }
 
-  const hasActiveFilters = filters.search || filters.types.length > 0 || filters.remote || filters.featured || (filters.region && filters.region !== "all") || (filters.country && filters.country !== "all");
-
   return (
     <>
       <div className="page-wrapper">
@@ -308,18 +307,22 @@ const Jobs = () => {
 
               {/* Main content */}
               <div className="flex-1 min-w-0">
-                <div className="flex items-center justify-between text-xs text-[#888] mb-3">
-                  <span>
-                    {isLoading
-                      ? "Loading positions…"
-                      : `${filteredJobs.length} position${filteredJobs.length === 1 ? "" : "s"}${hasActiveFilters ? ` of ${jobs?.length || 0}` : ""}`}
-                    {hasActiveFilters && (
-                      <button type="button" onClick={clearAllFilters} className="ml-3 text-brand-navy underline underline-offset-2 hover:no-underline">
-                        Clear filters
-                      </button>
+                <div className="flex items-start justify-between gap-4 text-xs text-[#555] mb-4">
+                  <div className="min-w-0">
+                    {isLoading ? (
+                      <p>Loading positions…</p>
+                    ) : (
+                      <ResultsSummary
+                        shown={filteredJobs.length}
+                        total={jobs?.length || 0}
+                        filters={filters}
+                        onChange={handleFiltersChange}
+                        onClearSearch={clearSearch}
+                        onClearAll={clearAllFilters}
+                      />
                     )}
-                  </span>
-                  <label className="flex items-center gap-1.5">
+                  </div>
+                  <label className="flex shrink-0 items-center gap-1.5">
                     Sort:
                     <Select value={sort} onValueChange={(v) => setSort(v as "newest" | "deadline")}>
                       <SelectTrigger className="h-7 w-auto gap-1 border-0 bg-transparent px-1 text-xs text-[#555] shadow-none focus:ring-0">

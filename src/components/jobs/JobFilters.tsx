@@ -4,6 +4,7 @@ import { Input } from "@/components/ui/input";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Search } from "lucide-react";
+import { FILTER_COUNTRIES as countries, FILTER_REGIONS as regions } from "@/lib/filterLocations";
 
 interface JobFilters {
   search: string;
@@ -28,38 +29,6 @@ const JobFilters = ({ onFiltersChange, currentFilters }: JobFiltersProps) => {
   const [selectedCountry, setSelectedCountry] = useState<string>("all");
 
   const jobTypes = ["PhD", "Postdoc", "Faculty", "Research Assistant", "Internship"];
-
-  const regions = [
-    { value: "north-america", label: "North America" },
-    { value: "europe", label: "Europe" },
-    { value: "asia", label: "Asia" },
-    { value: "oceania", label: "Oceania" },
-    { value: "south-america", label: "South America" },
-    { value: "africa", label: "Africa" }
-  ];
-
-  const countries = [
-    { value: "us", label: "United States", region: "north-america" },
-    { value: "ca", label: "Canada", region: "north-america" },
-    { value: "uk", label: "United Kingdom", region: "europe" },
-    { value: "de", label: "Germany", region: "europe" },
-    { value: "fr", label: "France", region: "europe" },
-    { value: "nl", label: "Netherlands", region: "europe" },
-    { value: "ch", label: "Switzerland", region: "europe" },
-    { value: "se", label: "Sweden", region: "europe" },
-    { value: "dk", label: "Denmark", region: "europe" },
-    { value: "no", label: "Norway", region: "europe" },
-    { value: "fi", label: "Finland", region: "europe" },
-    { value: "it", label: "Italy", region: "europe" },
-    { value: "es", label: "Spain", region: "europe" },
-    { value: "au", label: "Australia", region: "oceania" },
-    { value: "nz", label: "New Zealand", region: "oceania" },
-    { value: "jp", label: "Japan", region: "asia" },
-    { value: "sg", label: "Singapore", region: "asia" },
-    { value: "kr", label: "South Korea", region: "asia" },
-    { value: "cn", label: "China", region: "asia" },
-    { value: "in", label: "India", region: "asia" }
-  ];
 
   // Sync internal state with external filter changes
   useEffect(() => {
