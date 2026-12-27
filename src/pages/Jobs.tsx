@@ -12,6 +12,10 @@ import { filterJobs, hasFilters, NO_FILTERS, type JobListFilters, type JobSort }
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import type { Tables } from '@/integrations/supabase/types';
 
+const SOURCE_LIST_URL = "https://github.com/iscss/css-jobs/blob/main/docs/SOURCES.md#11-active";
+const CONTACT_EMAIL = "contact-us@mediated.upenn.edu";
+const introLink = "font-medium text-brand-navy underline underline-offset-2 hover:no-underline";
+
 type Job = Tables<'jobs'> & {
   job_tags: { id: string; tag: string; }[]
 };
@@ -101,6 +105,18 @@ const Jobs = () => {
               <h1 className="text-3xl md:text-[34px] font-extrabold leading-tight text-brand-navy">
                 Find your next role in <span className="text-brand-teal">computational social science</span>
               </h1>
+              <p className="mt-3 max-w-[860px] text-[13px] leading-relaxed text-[#545454]">
+                ISCSS Jobs is a free board for academic and research openings in computational social science.
+                Some are posted by hand; others are collected automatically from{" "}
+                <a href={SOURCE_LIST_URL} target="_blank" rel="noopener noreferrer" className={introLink}>
+                  these sources
+                </a>
+                . To add your institution or report an issue, email{" "}
+                <a href={`mailto:${CONTACT_EMAIL}`} className={`${introLink} whitespace-nowrap`}>
+                  {CONTACT_EMAIL}
+                </a>
+                .
+              </p>
               <form
                 className="flex gap-2.5 mt-5 max-w-[760px]"
                 onSubmit={(e) => {

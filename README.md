@@ -7,6 +7,7 @@ Computational Social Science, and supported by [Penn MEDIATED](https://mediated.
 | | |
 |---|---|
 | **Live site** | https://jobs.iscss.org |
+| **Contact** | To add an institution or report an issue: contact-us@mediated.upenn.edu |
 | **Sister site** | CSS Events ([repo](https://github.com/iscss/css-events)), **paused on Vercel since 2026-11-07** and no longer linked from the footer. It shares this project's Supabase database and sign-in |
 | **Deploys** | Pushing to `main` deploys the site to Vercel |
 

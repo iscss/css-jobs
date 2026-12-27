@@ -122,7 +122,7 @@ request.
 |------|---------------|
 | **Page width** | Content centred at a maximum of 1440px, with 24px side padding (48px from the `md` breakpoint) |
 | **Header** | Sticky, white, 1px bottom border `#e8eaf0`. A 4px gold strip on top, then a 64px bar: wordmark and sponsor credit left (a thin `#d9deea` line between them), **Post a job** and the account menu right. On mobile a menu button replaces the right side, and below the `sm` breakpoint the credit moves to its own row under the wordmark |
-| **Hero** | Surface `#f4f6fb` band with a bottom border. Headline, search box with a navy **Search** button, then filter chips |
+| **Hero** | Surface `#f4f6fb` band with a bottom border. Headline, a short explanation of the board (13px, `#545454`, links in underlined navy), search box with a navy **Search** button, then filter chips |
 | **List area** | A filter sidebar on the left and a two-column grid of job cards on the right. Above the cards, a line gives the total ("127 open positions") or, when filtered, how many match out of the total, with the active filters |
 | **Job card** | White, 1px `#e3e7ea` border, **4px left stripe coloured by job type**, 6px radius, 22px by 20px padding. Hover adds a shadow and a slightly darker border. Contents: type tag, "Apply by" date, title, institution, place, two-line summary, a save button |
 | **Filter chips** | Pill shape (`rounded-full`), 1px navy border, 12px text. Selected: navy fill with white text. Unselected: transparent, with the Surface 2 tint on hover |
