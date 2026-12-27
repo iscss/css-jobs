@@ -8,8 +8,10 @@
 //        -d '{"limit": 100, "after": "<next from the previous call>"}'
 //
 // Each call handles one page ordered by id and returns "next"; repeat with
-// "after": next until it is null. Optional "dryRun": true reports without
-// writing. Only auto-imported jobs are touched, never published ones, and never
+// "after": next until it is null. Optional "dryRun": true writes nothing and
+// also returns "results": each job's title with its status and verdict now and
+// the new ones. Add "decided": true to a dry run to try the prompt on jobs an
+// admin already approved or rejected, and compare. Only auto-imported jobs are touched, never published ones, and never
 // a job an admin acted on by hand (approved_by_admin is set). If the AI call
 // fails for a job, that job is left exactly as it was.
 
@@ -44,13 +46,17 @@ Deno.serve(async (req) => {
   const apiKey = Deno.env.get('ANTHROPIC_API_KEY') ?? '';
   if (!apiKey) return json({ error: 'ANTHROPIC_API_KEY is not set' }, 400);
 
-  let body: { limit?: number; after?: string; dryRun?: boolean } = {};
+  let body: { limit?: number; after?: string; dryRun?: boolean; decided?: boolean } = {};
   try {
     body = await req.json();
   } catch {
     // No body is fine.
   }
   const dryRun = body.dryRun === true;
+  // Jobs an admin decided are never changed, so they are only read in a dry run.
+  if (body.decided === true && !dryRun) {
+    return json({ error: '"decided" needs "dryRun": true' }, 400);
+  }
   const limit = Math.min(Math.max(Number(body.limit) || DEFAULT_LIMIT, 1), MAX_LIMIT);
 
   const supabase = createClient(
@@ -64,13 +70,14 @@ Deno.serve(async (req) => {
   let query = supabase
     .from('jobs')
     .select(
-      'id, title, institution, description, posted_at, application_deadline, approval_status',
+      'id, title, institution, description, posted_at, application_deadline, approval_status, relevance_verdict',
     )
     .eq('is_auto_imported', true)
-    .in('approval_status', ['pending', 'rejected'])
-    .is('approved_by_admin', null)
     .order('id', { ascending: true })
     .limit(limit);
+  query = body.decided
+    ? query.in('approval_status', ['approved', 'rejected']).not('approved_by_admin', 'is', null)
+    : query.in('approval_status', ['pending', 'rejected']).is('approved_by_admin', null);
   if (body.after) query = query.gt('id', body.after);
 
   const { data: jobs, error } = await query;
@@ -86,6 +93,7 @@ Deno.serve(async (req) => {
     verdicts: { accept: 0, borderline: 0, reject: 0, none: 0 },
   };
   const errors: string[] = [];
+  const results: Record<string, unknown>[] = [];
   const today = new Date().toISOString().slice(0, 10);
 
   await mapWithConcurrency(jobs ?? [], CONCURRENCY, async (job) => {
@@ -139,7 +147,18 @@ Deno.serve(async (req) => {
       else counts.restoredToPending++;
     }
 
-    if (dryRun) return;
+    if (dryRun) {
+      results.push({
+        id: job.id,
+        title: job.title,
+        institution: job.institution,
+        status: job.approval_status,
+        oldVerdict: job.relevance_verdict,
+        newVerdict: verdict,
+        reasoning,
+      });
+      return;
+    }
     const { error: updateError } = await supabase.from('jobs').update(update)
       .eq('id', job.id).eq('approval_status', job.approval_status);
     if (updateError) errors.push(`${job.title}: ${updateError.message}`);
@@ -150,6 +169,7 @@ Deno.serve(async (req) => {
     dryRun,
     ...counts,
     errors,
+    ...(dryRun ? { results } : {}),
     next: counts.checked === limit ? last : null,
   });
 });

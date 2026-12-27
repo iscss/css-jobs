@@ -398,3 +398,22 @@ describe('autoRejects', () => {
     expect(autoRejects({ relevance_reasoning: 'only method signal: simulation' })).toBe(false);
   });
 });
+
+describe('keyword filter and employer boilerplate', () => {
+  // Penn's Workday postings all open and close with this text (read 2026-12-27).
+  const penn = (body: string) =>
+    `University Overview With its historical significance and landmarks, lively cultural offerings, and wide variety of atmospheres, Philadelphia is the perfect place to call home. ${body} Long-term care services received at home, in the community or in a nursing facility.`;
+
+  it('does not exclude a Penn job for "atmospheres" or "nursing facility"', () => {
+    const { reasoning } = scoreRelevance(
+      'Research Director - Penn Center for Media, Technology, and Democracy',
+      penn('Experienced data scientist with some background in computational social science research.'),
+    );
+    expect(reasoning).not.toMatch(/^excluded/);
+  });
+
+  it.each(['Postdoc in atmospheric science', 'Nursing research coordinator', 'Atmospheric chemistry fellow'])(
+    'still excludes %s', (title) => {
+      expect(scoreRelevance(title, 'A research role in the department.').reasoning).toMatch(/^excluded/);
+    });
+});

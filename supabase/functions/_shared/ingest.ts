@@ -261,9 +261,11 @@ const SOCIAL_SIGNALS: [RegExp, number][] = [
 // "machine learning" should not sit anywhere near the top of the queue.
 const DISQUALIFYING: RegExp[] = [
   /immunolog|oncolog|molecular biolog|biochem|genom|proteom|zebrafish|in vitro/i,
-  /seismic|ionospher|geophys|astronom|astrophys|climate model|atmospher/i,
+  // Not a bare "atmospher": Penn's standard text praises Philadelphia's "wide variety of atmospheres".
+  /seismic|ionospher|geophys|astronom|astrophys|climate model|atmospheric (scien|physic|chemi|research|model)/i,
   /medicinal chemistry|organic chemistry|drug discovery|pharmacokinetic/i,
-  /clinical trial|patient recruit|nursing|radiolog|surgical/i,
+  // "Nursing facility" and "nursing home" appear in benefits text (Penn's again).
+  /clinical trial|patient recruit|nursing(?! (facilit|home|mother|room))|radiolog|surgical/i,
   /social media (manager|coordinator|executive|assistant|intern)\b/i,
   /marketing|sales representative|fundraising|advancement officer/i,
   // Health/medical AI is a distinct field from CSS. Without this, any centre
